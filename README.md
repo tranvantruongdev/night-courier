@@ -18,7 +18,8 @@ fixed-gear bike, has to ride until dawn.
   <img src="docs/screenshots/level-up.png" width="270" alt="Level up: three cards, Headlight level 1 to 2, Gear Ratio new, Bell new">
 </p>
 
-*The GIF and screenshots are recorded by PlayMode tests (`TrailerCapture`, `SmokeTests`). The 19-second
+*The GIF and screenshots are recorded by PlayMode tests (`TrailerCapture`, `SmokeTests`) and still show the
+previous art. The 19-second
 [trailer](docs/night-courier-trailer.mp4) comes from the same capture (`Tools/make-trailer.ps1`).*
 **Case study:** [momentum as the twist, 300 drones without physics, tuning with a bot](docs/case-study.md).
 
@@ -26,7 +27,7 @@ fixed-gear bike, has to ride until dawn.
 |---|---|
 | **Inspired by** | Survivor.io and Vampire Survivors (auto-attack, XP, pick 1 of 3 level-ups, weapon evolutions) |
 | **Twist** | Momentum: the bike never stops. Speed raises damage and gives dodges; tight turns and braking cost speed |
-| **My role** | Solo: design, code, tuning. Art and sound are generated in code for now |
+| **My role** | Solo: design, code, tuning. Art is original SVG made with AI help (`ArtSource/`); sound is generated in code |
 | **Engine** | Unity 6.3 LTS (URP 2D), C#. Built from [unity-mobile-template](https://github.com/tranvantruongdev/unity-mobile-template) |
 
 ## How it plays
@@ -47,13 +48,15 @@ fixed-gear bike, has to ride until dawn.
   and you get +30% speed for 2 s.
 - **Bosses at 10:00:** the Dispatcher on Market Street fans out orbs; the Freight Hauler on Harbor Ring charges
   in straight lines, and its slipstream drafts like an elite's. Beat Market Street to open Harbor Ring.
-- **Garage:** coins from each shift buy upgrades and two more bikes (Racer: faster, Cargo: tougher).
+- **Garage:** coins from each shift buy upgrades and two more bikes (Racer: faster, Cargo: tougher); tap a bike to
+  see its speed, HP and turning before you buy it.
 
 ## How it's built
 
 ```
 Assets/_Game/Scripts/Core/      rules in pure C# (no UnityEngine): BikeMotor, Swarm, SpatialGrid, Arsenal, Ride, RideBot
-Assets/_Game/Scripts/Runtime/   Unity side: RideController, bike and swarm views, joystick, HUD, neon art
+Assets/_Game/Scripts/Runtime/   Unity side: RideController, bike and swarm views, joystick, HUD, sprite access
+Assets/_Game/Editor/            builds the font asset and UI theme (menu "Night Courier > Build UI Assets")
 Assets/_Game/Tests/EditMode/    the same tests run in Unity and with dotnet
 Assets/_Game/Tests/PlayMode/    smoke test: boot → title → autopilot ride → crash → results → 300-drone ride
 Assets/_Project/                shared template: boot flow, saves, audio, haptics, UI, game feel
@@ -67,7 +70,7 @@ Assets/_Project/                shared template: boot flow, saves, audio, haptic
   level-ups taken. Desktop: about 0.15, 0.7
   and 1.5 ms per 1/120 s simulation step. Phone numbers come from the Unity Profiler (dev builds have Stress
   100/300/500 buttons).
-- **Drawing:** one pooled SpriteRenderer per alive drone, positioned in a single loop; no `Update()` per drone.
+- **Drawing:** two pooled SpriteRenderers per alive drone (hull and shadow; above 150 drones only the big ones keep a shadow), positioned in a single loop; no `Update()` per drone.
 - **Deterministic:** same seed and same inputs give the same ride (within one runtime: dotnet and Unity's Mono
   round floating-point maths differently, so a seed plays out differently between them). An autopilot (steer toward the emptiest
   of 16 directions) outlives a straight ride on every tested seed, which keeps the swarm beatable.
@@ -91,5 +94,5 @@ Release setup (signing keystore, Unity login and itch.io secrets for CI) is the 
 
 Built with AI assistance (Claude Code). I designed the systems, reviewed and tested all code.
 Libraries: UniTask (MIT), PrimeTween, Newtonsoft JSON (MIT). Template code: MIT (see `LICENSE`).
-Font: [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) for Japanese (SIL Open Font License,
+Font: [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) for the UI (SIL Open Font License,
 see `Assets/_Game/Fonts/OFL-MPLUSRounded1c.txt`). Texts in English, Vietnamese and Japanese (`strings.csv`).

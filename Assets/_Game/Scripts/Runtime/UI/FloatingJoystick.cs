@@ -1,3 +1,4 @@
+using NightCourier.Art;
 using Template.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -31,9 +32,10 @@ namespace NightCourier.UI
             joystick._radius = BaseRadius * scale;
             joystick._visual = UiFactory.CreateRect("Joystick", area);
             joystick._visual.anchorMin = joystick._visual.anchorMax = new Vector2(0.5f, 0.5f);
-            UiFactory.CreateRounded(joystick._visual, Vector2.zero, Vector2.one * joystick._radius * 2f, new Color(1f, 1f, 1f, 0.1f), (int)joystick._radius);
+            var ring = UiFactory.CreateSkin(joystick._visual, GameArt.Get("joy_base"), Vector2.zero, Vector2.one * joystick._radius * 2f);
+            ring.color = new Color(1f, 1f, 1f, 0.9f);
             joystick._visual.gameObject.AddComponent<CanvasGroup>().alpha = opacity;
-            joystick._knob = UiFactory.CreateRounded(joystick._visual, Vector2.zero, Vector2.one * 120f * scale, new Color(0.25f, 0.95f, 1f, 0.55f), (int)(60 * scale))
+            joystick._knob = UiFactory.CreateSkin(joystick._visual, GameArt.Get("joy_knob"), Vector2.zero, Vector2.one * 120f * scale)
                 .rectTransform;
             joystick._visual.gameObject.SetActive(false);
             return joystick;

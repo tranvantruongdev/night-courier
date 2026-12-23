@@ -2,7 +2,7 @@ using NightCourier.Core;
 
 namespace NightCourier.UI
 {
-    /// <summary>Card text for each item, in English (also the localization key).</summary>
+    /// <summary>Card text for items and garage upgrades in English (also the localization key), and their icons.</summary>
     public static class ItemText
     {
         public static string Name(ItemKind item) => item switch
@@ -30,6 +30,42 @@ namespace NightCourier.UI
             ItemKind.SpokeCards => "Wheel of Blades",
             ItemKind.TyreSpikes => "Burning Trail",
             _ => Name(item),
+        };
+
+        public static bool IsWeapon(ItemKind item) => item <= ItemKind.PannierDrone;
+
+        /// <summary>Sprite name of an item's icon; an evolved weapon has its own.</summary>
+        public static string Icon(ItemKind item, bool evolved = false) => item switch
+        {
+            ItemKind.Headlight => evolved ? "icon_high_beam" : "icon_headlight",
+            ItemKind.SpokeCards => evolved ? "icon_wheel_of_blades" : "icon_spoke_cards",
+            ItemKind.Bell => evolved ? "icon_thunder_bell" : "icon_bell",
+            ItemKind.ChainWhip => "icon_chain_whip",
+            ItemKind.TyreSpikes => evolved ? "icon_burning_trail" : "icon_tyre_spikes",
+            ItemKind.PannierDrone => "icon_pannier_drone",
+            ItemKind.BigBasket => "icon_big_basket",
+            ItemKind.GearRatio => "icon_gear_ratio",
+            ItemKind.Helmet => "icon_helmet",
+            ItemKind.LighterFrame => "icon_lighter_frame",
+            ItemKind.BetterBrakes => "icon_better_brakes",
+            _ => "icon_energy_gel",
+        };
+
+        /// <summary>"name: effect" of a garage upgrade.</summary>
+        public static string Upgrade(GarageUpgrade upgrade) => upgrade switch
+        {
+            GarageUpgrade.MaxHp => "Sturdier frame: +10 HP",
+            GarageUpgrade.XpGain => "Courier app: +10% XP",
+            GarageUpgrade.StartSpeed => "Better gears: +0.2 cruise",
+            _ => "Spare map: 1 card reroll a ride",
+        };
+
+        public static string UpgradeIcon(GarageUpgrade upgrade) => upgrade switch
+        {
+            GarageUpgrade.MaxHp => "icon_up_hp",
+            GarageUpgrade.XpGain => "icon_up_xp",
+            GarageUpgrade.StartSpeed => "icon_up_speed",
+            _ => "icon_up_reroll",
         };
 
         public static string Line(ItemKind item) => item switch

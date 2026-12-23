@@ -378,7 +378,7 @@ namespace NightCourier.PlayModeTests
             }
 
             Assert.IsTrue(boss.Won, "downing the boss wins the shift");
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return new WaitForSecondsRealtime(2.8f); // a win's longer slow motion, then the receipt settles
             Capture("6c-delivered");
 
             Services.Get<GameFlow>().GoToAsync(AppState.Title).Forget();
@@ -435,9 +435,11 @@ namespace NightCourier.PlayModeTests
                     line.text = Template.UI.UiFactory.Localize(text);
                     line.ForceMeshUpdate();
                     Assert.AreEqual(1, line.textInfo.lineCount, $"one line in {code}: {line.text}");
+                    Assert.LessOrEqual(line.textBounds.size.x, line.rectTransform.rect.width, $"card line fits in {code}: {line.text}");
                 }
 
                 // The results panel is hidden, so no mesh: measure the width at the smallest auto-size instead.
+                chartName.enableAutoSizing = false; // else GetPreferredValues measures at fontSizeMax
                 chartName.fontSize = chartName.fontSizeMin;
                 foreach (var text in names)
                 {

@@ -14,8 +14,8 @@ namespace NightCourier.Core.Tests
     /// </summary>
     public class StringsFileTests
     {
-        /// <summary>Placeholders the code overwrites before anyone sees them.</summary>
-        private static readonly HashSet<string> Placeholders = new HashSet<string> { "0:00", "Lv 1", "Card", "Buy", "II", "" };
+        /// <summary>Placeholders the code overwrites before anyone sees them, and signs that read the same in every language.</summary>
+        private static readonly HashSet<string> Placeholders = new HashSet<string> { "Card", "", "+", "?", "→" };
 
         private static string Root()
         {
@@ -46,9 +46,11 @@ namespace NightCourier.Core.Tests
             {
                 string code = File.ReadAllText(file);
                 texts.UnionWith(Literals(code, @"Create(?:Text|Button|Slider|Toggle)\([^,()]+, " + literal));
-                texts.UnionWith(Literals(code, @"(?:Panel|\bButton)\([^,()]+, " + literal)); // the HUD's own helpers
+                texts.UnionWith(Literals(code, @"(?:Panel|\bButton|\bText|\bHeader|\bSectionHead)\([^,()]+, " + literal)); // the game's own helpers
                 texts.UnionWith(Literals(code, @"\b(?:Loc|Localize|Radio|ShowRadio)\(\s*" + literal));
-                texts.UnionWith(Literals(code, @"ShowResults\(won \? " + literal + " : " + literal));
+                texts.UnionWith(Literals(code, @"Localize\([\w.]+ \? " + literal + " : " + literal)); // one of two titles
+                texts.UnionWith(Literals(code, @"Localize\([\w.]+ \? " + literal));                   // one literal or a looked-up one
+                texts.UnionWith(Literals(code, @"\bStat\([^,()]+, \w+, ""\w+"", " + literal));          // the garage's stat bars
                 texts.UnionWith(Literals(code, @"=> " + literal + ","));       // switch arms: card text, garage rows, bikes
                 texts.UnionWith(Literals(code, @"^\s*" + literal + @",\s*$"));  // array entries: dispatch's radio lines
                 texts.UnionWith(Literals(code, @"\? " + literal + @"\s*$"));    // the Freight Hauler's radio line
@@ -58,6 +60,8 @@ namespace NightCourier.Core.Tests
             texts.UnionWith(Literals(settings, @"Create(?:Text|Slider|Toggle|Button)\(card, " + literal));
             texts.UnionWith(Enum.GetNames(typeof(BikeModel)));
             texts.ExceptWith(Placeholders);
+            string art = Path.Combine(root, "Assets", "_Game", "Resources", "Art");
+            texts.RemoveWhere(t => File.Exists(Path.Combine(art, t + ".png"))); // sprite names, never shown
 
             Assert.Greater(texts.Count, 60, "the scan found the game's texts");
             foreach (var language in new[] { "vi", "ja" })

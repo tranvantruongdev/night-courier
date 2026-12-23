@@ -9,8 +9,8 @@ namespace NightCourier
 {
     /// <summary>
     /// UI text in the player's language (Settings → Language), from Resources/strings.csv, where the English is the key.
-    /// Every label made through UiFactory already passes through <see cref="T"/>; Japanese glyphs come from M PLUS
-    /// Rounded 1c, added at startup as a dynamic fallback font.
+    /// Every label made through UiFactory already passes through <see cref="T"/>. M PLUS Rounded 1c is made into a
+    /// dynamic font at startup: a fallback for Japanese glyphs, and the UI's font while the theme has none.
     /// </summary>
     public static class Loc
     {
@@ -40,13 +40,23 @@ namespace NightCourier
             UiFactory.Localize = T; // every UiFactory label, the template's Settings included
             SettingsPanelView.Languages = new[] { ("en", "English"), ("vi", "Tiếng Việt"), ("ja", "日本語") };
 
-            // Japanese: a dynamic atlas filled on demand from the TTF. Added to TMP's global fallback list in memory only
-            // (never marked dirty), so the TMP Settings asset on disk doesn't change.
+            // A dynamic atlas filled on demand from the TTF. Added to TMP's global fallback list and, while the theme has no
+            // font asset, to the theme, both in memory only (never marked dirty), so the assets on disk don't change.
             var ttf = Resources.Load<Font>("MPLUSRounded1c-Bold");
             if (ttf != null && TMP_Settings.instance != null)
             {
                 var japanese = TMP_FontAsset.CreateFontAsset(ttf);
                 japanese.name = "M PLUS Rounded 1c (dynamic)";
+                var theme = UiTheme.Current;
+                if (theme.body == null)
+                {
+                    theme.body = japanese;
+                }
+
+                if (theme.display == null)
+                {
+                    theme.display = japanese;
+                }
                 var fallbacks = TMP_Settings.fallbackFontAssets;
                 if (fallbacks != null && !fallbacks.Exists(f => f != null && f.name == japanese.name))
                 {

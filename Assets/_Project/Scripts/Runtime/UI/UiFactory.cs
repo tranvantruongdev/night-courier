@@ -455,6 +455,7 @@ namespace Template.UI
                 return;
             }
 
+            size.x -= size.y * 0.2f; // keeps a long label off the rounded ends
             if (icon == null)
             {
                 Fit(CreateText(root, label, fontSize, centre, size), MinLabelSize(fontSize)).color = color;

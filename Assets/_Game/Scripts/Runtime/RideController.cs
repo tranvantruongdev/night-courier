@@ -26,6 +26,7 @@ namespace NightCourier
         private const float LookAheadSeconds = 0.45f;
         private const float CameraSmoothing = 0.3f;
         private const float GroundTile = 16f;
+        private const float BossLineSeconds = 2.5f;
 
         private static readonly int[] StressCounts = { 0, 100, 300, 500 };
         private static readonly string[] StressLabels = { "Normal ride", "Stress 100", "Stress 300", "Stress 500" };
@@ -103,7 +104,7 @@ namespace NightCourier
             var world = new GameObject("World").transform;
             var ground = new GameObject("Ground").AddComponent<SpriteRenderer>();
             ground.transform.SetParent(world, false);
-            ground.sprite = NeonArt.MarketStreet; // set per map in NewRide
+            ground.sprite = GameArt.Get("map_market_street"); // set per map in NewRide
             _groundRenderer = ground;
             ground.drawMode = SpriteDrawMode.Tiled;
             ground.size = new Vector2(GroundTile * 3f, GroundTile * 3f);
@@ -111,9 +112,8 @@ namespace NightCourier
             _ground = ground.transform;
             _swarmView = new SwarmView(world);
             _weaponsView = new WeaponsView(world);
-            _bikeView = new BikeView(world);
-
             var controls = Services.Get<SaveService>().Data.GetGame<GarageData>();
+            _bikeView = new BikeView(world, controls.bike);
             _hud = RideHud.Create(RideTuning.Default().dodgeSpeedFraction, controls.leftHanded, controls.joystickScale, controls.joystickOpacity);
             _hud.PausePressed += Pause;
             _hud.ResumePressed += Resume;
@@ -147,7 +147,7 @@ namespace NightCourier
             Garage.Apply(garageData, tuning);
             _firstRun = !garageData.rodeOnce;
             tuning.map = garageData.CanRide(garageData.map) ? garageData.map : MapKind.MarketStreet;
-            _groundRenderer.sprite = tuning.map == MapKind.HarborRing ? NeonArt.HarborRing : NeonArt.MarketStreet;
+            _groundRenderer.sprite = GameArt.Get(tuning.map == MapKind.HarborRing ? "map_harbor_ring" : "map_market_street");
             if (StressDrones > 0)
             {
                 tuning.waves = WaveDirector.Flat(StressDrones);
@@ -160,7 +160,9 @@ namespace NightCourier
             Time.timeScale = 1f;
             _hud.HideLevelUp();
             _hud.HideResults();
-            _hud.ShowPause(false);
+            _hud.HidePause();
+            _hud.SetLoadout(_ride.Loadout);
+            _hud.HideBoss();
             _phase.TryGo(Phase.Riding);
             Radio("Dispatch: Kai, the Swarm is out tonight. Keep those wheels turning.");
             _camera.transform.position = CameraTarget();
@@ -181,9 +183,14 @@ namespace NightCourier
                     _hud.HideHint();
                 }
 
-                while (Autopilot && _ride.PendingLevelUps > 0)
+                if (Autopilot && _ride.PendingLevelUps > 0)
                 {
-                    _ride.Choose(0);
+                    while (_ride.PendingLevelUps > 0)
+                    {
+                        _ride.Choose(0);
+                    }
+
+                    _hud.SetLoadout(_ride.Loadout);
                 }
 
                 if (_ride.PendingLevelUps > 0)
@@ -213,18 +220,36 @@ namespace NightCourier
 
             var bike = _ride.Bike;
             _bikeView.Sync(bike, _ride.Invulnerable, _ride.Boosted, Time.deltaTime);
-            _swarmView.Sync(_ride.Swarm, new Vector2(bike.Position.X, bike.Position.Y));
+            _swarmView.Sync(_ride.Swarm, new Vector2(bike.Position.X, bike.Position.Y), _ride.Tuning);
             _weaponsView.Sync(_ride, Time.deltaTime);
             _swarmView.SyncOrbs(_ride);
             _hud.SetTime(_ride.Time);
             _hud.Tick(Time.unscaledDeltaTime);
             _hud.SetLevel(_ride.Level, _ride.Xp / (float)_ride.XpNeeded);
             _hud.SetHp(_ride.Hp / _ride.Tuning.maxHp);
+            _hud.SetKills(_ride.Kills);
+            SyncBoss();
             _hud.SetSpeed(bike.Speed / bike.MaxSpeed, bike.CanDodge);
 
             _camera.transform.position = Vector3.SmoothDamp(_camera.transform.position, CameraTarget(), ref _cameraVelocity, CameraSmoothing);
             Vector3 c = _camera.transform.position;
             _ground.position = new Vector3(Mathf.Round(c.x / GroundTile) * GroundTile, Mathf.Round(c.y / GroundTile) * GroundTile, 0f);
+        }
+
+        private void SyncBoss()
+        {
+            var swarm = _ride.Swarm;
+            for (int i = 0; swarm.HasBoss && i < swarm.Count; i++)
+            {
+                var kind = swarm.Kind[i];
+                if (Swarm.IsBoss(kind))
+                {
+                    _hud.SetBoss(kind, swarm.Hp[i] / _ride.Tuning.Stats(kind).hp);
+                    return;
+                }
+            }
+
+            _hud.HideBoss();
         }
 
         private Vector3 CameraTarget()
@@ -285,7 +310,7 @@ namespace NightCourier
                     if (_firstRun && !_cardHintShown)
                     {
                         _cardHintShown = true;
-                        Radio("Tip: pick a card to upgrade your bike. Parts you own come up more often.");
+                        _hud.ShowCardTip();
                     }
 
                     _audio.PlaySfx(_levelSound);
@@ -294,7 +319,7 @@ namespace NightCourier
                 case RideEventType.ShiftEvent:
                     Radio((ShiftEvent)e.value == ShiftEvent.Boss && _ride.Tuning.map == MapKind.HarborRing
                         ? "Dispatch: The Freight Hauler! When it charges, get behind it and ride its slipstream."
-                        : RadioLines[(int)e.value]);
+                        : RadioLines[(int)e.value], (ShiftEvent)e.value == ShiftEvent.Boss ? BossLineSeconds : 4f);
                     Haptics.Medium();
                     break;
                 case RideEventType.Drafted:
@@ -322,9 +347,9 @@ namespace NightCourier
             "Dispatch: That's the Dispatcher. Take it down and you're home by dawn!",
         };
 
-        private void Radio(string line)
+        private void Radio(string line, float seconds = 4f)
         {
-            _hud.ShowRadio(line);
+            _hud.ShowRadio(line, seconds);
             _audio.PlaySfx(_radioSound, 0.6f);
         }
 
@@ -336,6 +361,7 @@ namespace NightCourier
             }
 
             _ride.Choose(index);
+            _hud.SetLoadout(_ride.Loadout);
             _hud.HideLevelUp();
             _choosing = false; // another pending level-up shows its cards next frame
         }
@@ -356,6 +382,8 @@ namespace NightCourier
             save.Data.bestScore = Math.Max(save.Data.bestScore, seconds);
             save.Data.totalRuns++;
             var garage = save.Data.GetGame<GarageData>();
+            int seenItems = garage.seenItems, seenEvolutions = garage.seenEvolutions;
+            bool harborWasOpen = garage.CanRide(MapKind.HarborRing);
             int earned = Garage.CoinsFor(_ride);
             garage.coins += earned;
             garage.rodeOnce = true;
@@ -377,35 +405,34 @@ namespace NightCourier
 
             // A moment of slow motion, then the results. Settlement is already durable before this delay.
             Time.timeScale = JuiceFx.ReduceMotion ? 1f : 0.3f;
-            await UniTask.Delay(TimeSpan.FromSeconds(0.7f), ignoreTimeScale: true, cancellationToken: this.GetCancellationTokenOnDestroy());
+            float pause = won ? 1.6f : 0.7f; // a win's radio line needs reading time
+            await UniTask.Delay(TimeSpan.FromSeconds(pause), ignoreTimeScale: true, cancellationToken: this.GetCancellationTokenOnDestroy());
             Time.timeScale = 1f;
 
-            string best = newBest ? Loc("New best!") : $"{Loc("Best")} {Clock(save.Data.bestScore)}";
-            var chart = new List<(string name, float damage)>();
-            foreach (ItemKind item in Enum.GetValues(typeof(ItemKind)))
+            _hud.ShowResults(new ShiftSummary
             {
-                float dealt = _ride.Arsenal.DamageBy[(int)item];
-                if (dealt > 0f)
-                {
-                    chart.Add((_ride.Loadout.Evolved(item) ? ItemText.EvolvedName(item) : ItemText.Name(item), dealt));
-                }
-            }
-
-            chart.Sort((a, b) => b.damage.CompareTo(a.damage));
-            _hud.ShowResults(won ? "Delivered!" : "Shift over",
-                $"{Loc("Survived")} {Clock(seconds)}  ·  {_ride.Kills} {Loc("kills")}  ·  {Loc("Lv")} {_ride.Level}\n{best}  ·  +{earned} {Loc("coins")}", chart);
+                Won = won,
+                NewBest = newBest,
+                Seconds = seconds,
+                Best = save.Data.bestScore,
+                Kills = _ride.Kills,
+                Level = _ride.Level,
+                Earned = earned,
+                Loadout = _ride.Loadout,
+                Damage = _ride.Arsenal.DamageBy,
+                NewItems = garage.seenItems & ~seenItems,
+                NewEvolutions = garage.seenEvolutions & ~seenEvolutions,
+                RouteUnlocked = !harborWasOpen && garage.CanRide(MapKind.HarborRing),
+                Garage = garage,
+            });
         }
-
-        private static string Loc(string text) => Template.UI.UiFactory.Localize(text);
-
-        private static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
 
         private void Pause()
         {
             if (_phase.TryGo(Phase.Paused))
             {
                 Time.timeScale = 0f;
-                _hud.ShowPause(true);
+                _hud.ShowPause(_ride);
             }
         }
 
@@ -417,7 +444,7 @@ namespace NightCourier
             }
 
             Time.timeScale = 1f;
-            _hud.ShowPause(false);
+            _hud.HidePause();
             _phase.Go(Phase.Riding);
         }
 

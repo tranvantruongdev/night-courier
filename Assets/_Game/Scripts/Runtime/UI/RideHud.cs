@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NightCourier.Art;
 using NightCourier.Core;
+using PrimeTween;
 using Template.Feel;
 using Template.UI;
 using TMPro;
@@ -11,40 +12,69 @@ using UnityEngine.UI;
 namespace NightCourier.UI
 {
     /// <summary>
-    /// The ride's screen: timer and HP at the top, the speed gauge bottom-left (gold in the bonus zone), pause
-    /// top-right, the floating joystick over everything else, and the pause and results panels.
+    /// The ride's screen: level, HP, XP, time and kills at the top with the loadout, boss and radio strips under
+    /// them, the speed gauge bottom-left (gold in the bonus zone), the floating joystick over everything else, and
+    /// the level-up, pause and results panels (the other parts of this class). Everything called every frame only
+    /// touches a label when its value changed, so a ride makes no garbage here.
     /// </summary>
-    public sealed class RideHud
+    public sealed partial class RideHud
     {
+        private const int SlotsPerKind = 6;
         private const float BarWidth = 520f;
-        private const float GaugeWidth = 380f;
+        private const float GaugeWidth = 448f;
+        private const float BossBarWidth = 824f;
+        private const float RadioSeconds = 4f;
+        private const float RadioY = -338f;
+        private const float RadioUnderBossY = -412f;
+        private const float BossY = -326f;
+
+        private sealed class Slot
+        {
+            public ItemKind Item;
+            public int Level;
+            public bool Evolved;
+            public RectTransform Root;
+            public ItemPlate Plate;
+            public LevelChip Chip;
+        }
+
+        private readonly List<ItemKind> _owned = new List<ItemKind>();
+        private readonly Slot[] _weaponSlots = new Slot[SlotsPerKind];
+        private readonly Slot[] _passiveSlots = new Slot[SlotsPerKind];
+        private Loadout _loadout;
+        private CanvasGroup _hudFade; // the HUD is out of sight behind the panels
 
         private TextMeshProUGUI _time;
-        private RectTransform _hpFill;
-        private RectTransform _speedFill;
-        private Image _speedFillImage;
+        private TextMeshProUGUI _kills;
+        private TextMeshProUGUI _level;
+        private Image _hpFill;
+        private Image _hpFlash;
+        private Image _xpFill;
+        private Image _speedFill;
+        private Image _speedBolt;
+        private TextMeshProUGUI _speedLabel;
         private TextMeshProUGUI _hint;
         private Image _hurt;
-        private GameObject _pause;
-        private GameObject _results;
-        private TextMeshProUGUI _resultsTitle;
-        private TextMeshProUGUI _resultsBody;
-        private RectTransform _xpFill;
-        private TextMeshProUGUI _level;
-        private GameObject _levelUp;
-        private readonly Button[] _cards = new Button[LevelUpRoller.Cards];
-        private readonly TextMeshProUGUI[] _cardTitles = new TextMeshProUGUI[LevelUpRoller.Cards];
-        private readonly TextMeshProUGUI[] _cardLines = new TextMeshProUGUI[LevelUpRoller.Cards];
-        private Action<int> _pick;
-        private Button _reroll;
-        private const int ChartRows = 6;
-        private const float ChartWidth = 400f;
-        private readonly TextMeshProUGUI[] _chartNames = new TextMeshProUGUI[ChartRows];
-        private readonly RectTransform[] _chartBars = new RectTransform[ChartRows];
-        private readonly TextMeshProUGUI[] _chartValues = new TextMeshProUGUI[ChartRows];
+        private GameObject _boss;
+        private RectTransform _bossRect;
+        private Image _bossIcon;
+        private Image _bossFill;
+        private TextMeshProUGUI _bossName;
+        private TextMeshProUGUI _bossPercent;
+        private CanvasGroup _radioGroup;
+        private RectTransform _radioRect;
         private TextMeshProUGUI _radio;
+
+        private int _shownSeconds = -1;
+        private int _shownKills = -1;
+        private int _shownLevel = -1;
+        private int _shownPercent;
+        private bool _shownBonus;
+        private EnemyKind _bossKind;
+        private float _bossFraction;
+        private float _bossAge;
         private float _radioLeft;
-        private const float RadioSeconds = 4f;
+        private float _radioFor;
 
         public event Action PausePressed;
         public event Action ResumePressed;
@@ -59,161 +89,303 @@ namespace NightCourier.UI
         {
             var hud = new RideHud();
             UiFactory.EnsureEventSystem();
-            var canvas = UiFactory.CreateCanvas("Ride HUD");
+            var canvas = UiFactory.CreateCanvas("Ride HUD").transform;
 
-            hud._hurt = UiFactory.CreatePanel(canvas.transform, Color.clear);
+            hud._hurt = UiFactory.CreatePanel(canvas, Color.clear);
             hud._hurt.raycastTarget = false;
 
-            var touch = UiFactory.CreateRect("Touch", canvas.transform);
+            var touch = UiFactory.CreateRect("Touch", canvas);
             UiFactory.Stretch(touch);
             hud.Joystick = FloatingJoystick.Create(touch, joystickScale, joystickOpacity);
-            var gaugeCorner = new Vector2(leftHanded ? 1f : 0f, 0f);
-            float gaugeLeft = leftHanded ? -60f - GaugeWidth : 60f; // the gauge's left edge from that corner
 
-            var safe = UiFactory.CreateSafeArea(canvas.transform);
-            hud._time = UiFactory.Place(UiFactory.CreateText(safe, "0:00", 76, Vector2.zero, new Vector2(400, 100)),
-                new Vector2(0.5f, 1f), new Vector2(0f, -90f));
-            hud._hpFill = Bar(safe, new Vector2(0.5f, 1f), new Vector2(-BarWidth * 0.5f, -170f), BarWidth, 26f, Palette.Hurt).rectTransform;
-            hud._xpFill = Bar(safe, new Vector2(0.5f, 1f), new Vector2(-BarWidth * 0.5f, -205f), BarWidth, 14f, Palette.Parcel).rectTransform;
-            hud._level = UiFactory.Place(UiFactory.CreateText(safe, "Lv 1", 40, Vector2.zero, new Vector2(200, 60), TextAlignmentOptions.Left),
-                new Vector2(0.5f, 1f), new Vector2(BarWidth * 0.5f + 120f, -185f));
+            var scrim = GameUi.Sprite(canvas, "ui_scrim_top", GameUi.Top, Vector2.zero, new Vector2(0f, 460f)).rectTransform;
+            scrim.anchorMin = new Vector2(0f, 1f);
+            scrim.anchorMax = Vector2.one;
+            scrim.anchoredPosition = new Vector2(0f, -230f);
 
-            hud._radio = UiFactory.Place(UiFactory.CreateText(safe, "", 40, Vector2.zero, new Vector2(960, 140)),
-                new Vector2(0.5f, 1f), new Vector2(0f, -300f));
-            hud._radio.color = Palette.Bike;
-            hud._radio.alpha = 0f;
+            var column = GameUi.Column(canvas);
+            hud._hudFade = column.gameObject.AddComponent<CanvasGroup>();
+            hud.BuildStatus(column, leftHanded);
+            hud.BuildLoadoutRow(column);
+            hud.BuildBoss(column);
+            hud.BuildRadio(column);
+            hud.BuildGauge(column, leftHanded, bonusFraction);
+            hud._hint = GameUi.Shadowed(GameUi.Text(column, "Drag to steer. You can't stop — keep moving!", 52,
+                new Vector2(0.5f, 0.3f), Vector2.zero, new Vector2(900f, 200f), Palette.Ink));
 
-            var gaugeLabel = UiFactory.Place(UiFactory.CreateText(safe, "SPEED", 34, Vector2.zero, new Vector2(300, 60), TextAlignmentOptions.Left),
-                gaugeCorner, new Vector2(gaugeLeft + 150f, 200f));
-            gaugeLabel.color = new Color(1f, 1f, 1f, 0.6f);
-            hud._speedFillImage = Bar(safe, gaugeCorner, new Vector2(gaugeLeft, 150f), GaugeWidth, 30f, Palette.Bike);
-            hud._speedFill = hud._speedFillImage.rectTransform;
-            var mark = UiFactory.CreateRounded(safe, Vector2.zero, new Vector2(6f, 46f), Palette.Bonus, 3);
-            UiFactory.Place(mark, gaugeCorner, new Vector2(gaugeLeft + GaugeWidth * bonusFraction, 150f));
-
-            UiFactory.Place(UiFactory.CreateIconButton(safe, UiTheme.Current.iconPause, Vector2.zero, 110f, () => hud.PausePressed?.Invoke(),
-                ButtonStyle.Glass, "II"), new Vector2(leftHanded ? 0f : 1f, 1f), new Vector2(leftHanded ? 100f : -100f, -100f));
-
-            hud._hint = UiFactory.Place(UiFactory.CreateText(safe, "Drag to steer. You can't stop — keep moving!", 52, Vector2.zero,
-                new Vector2(900, 200)), new Vector2(0.5f, 0.3f), Vector2.zero);
-
-            hud._pause = Panel(canvas.transform, "Paused", out _, out _);
-            Button(hud._pause.transform, "Resume", -10f, () => hud.ResumePressed?.Invoke());
-            Button(hud._pause.transform, "Home", -200f, () => hud.HomePressed?.Invoke(), ButtonStyle.Secondary);
-
-            hud._results = Panel(canvas.transform, "Shift over", out hud._resultsTitle, out hud._resultsBody);
-            Button(hud._results.transform, "Ride again", -50f, () => hud.RetryPressed?.Invoke());
-            Button(hud._results.transform, "Home", -220f, () => hud.HomePressed?.Invoke(), ButtonStyle.Secondary);
-            var resultsCard = hud._results.transform.Find("Card");
-            hud._resultsBody.rectTransform.anchoredPosition = new Vector2(0f, 200f);
-            hud._resultsBody.fontSize = 38; // "Survived 9:59 · 597 kills · Lv 11" must stay on one line above the chart
-            for (int i = 0; i < ChartRows; i++)
-            {
-                // Damage per weapon: name, bar scaled to the top weapon, number.
-                float y = 105f - i * 36f;
-                hud._chartNames[i] = UiFactory.CreateText(resultsCard, "", 32, new Vector2(-250f, y), new Vector2(220f, 36f), TextAlignmentOptions.Right);
-                hud._chartNames[i].color = UiFactory.Ink;
-                // Readable on a small phone, but long names (Vietnamese, Japanese) shrink to stay on one line.
-                hud._chartNames[i].enableAutoSizing = true;
-                hud._chartNames[i].fontSizeMin = 24f;
-                hud._chartNames[i].fontSizeMax = 32f;
-                hud._chartBars[i] = Bar(resultsCard, new Vector2(0.5f, 0.5f), new Vector2(-125f, y), ChartWidth, 20f, Palette.Bonus).rectTransform;
-                hud._chartValues[i] = UiFactory.CreateText(resultsCard, "", 30, new Vector2(345f, y), new Vector2(120f, 36f), TextAlignmentOptions.Left); // starts past the bar end (275)
-                hud._chartValues[i].color = UiFactory.Muted;
-            }
-
-            hud._levelUp = Panel(canvas.transform, "Level up!", out _, out _);
-            var levelCard = hud._levelUp.transform.Find("Card");
-            hud._reroll = UiFactory.CreateButton(levelCard, "Reroll", new Vector2(285f, 330f), new Vector2(190f, 90f),
-                () => hud.RerollPressed?.Invoke(), ButtonStyle.Secondary);
-            for (int i = 0; i < LevelUpRoller.Cards; i++)
-            {
-                int index = i;
-                float y = 160f - i * 240f;
-                hud._cards[i] = UiFactory.CreateButton(levelCard, "Card", new Vector2(0f, y), new Vector2(700f, 150f),
-                    () => hud._pick?.Invoke(index), ButtonStyle.Secondary);
-                hud._cards[i].name = "Card " + i;
-                hud._cardTitles[i] = hud._cards[i].GetComponentInChildren<TextMeshProUGUI>();
-                hud._cardLines[i] = UiFactory.CreateText(levelCard, "", 34, new Vector2(0f, y - 105f), new Vector2(700f, 60f));
-                hud._cardLines[i].color = UiFactory.Muted;
-                // Japanese has no spaces to wrap at; shrink to one line instead of spilling out of the card.
-                hud._cardLines[i].enableAutoSizing = true;
-                hud._cardLines[i].fontSizeMin = 24f;
-                hud._cardLines[i].fontSizeMax = 34f;
-            }
-
+            hud.BuildPause(canvas);
+            hud.BuildLevelUp(canvas);
+            hud.BuildResults(canvas);
+            hud.BuildFlight(canvas);
             return hud;
         }
 
-        /// <summary>A line from dispatch under the bars, fading out after a few seconds (call <see cref="Tick"/>).</summary>
-        public void ShowRadio(string line)
+        private void BuildStatus(Transform column, bool leftHanded)
         {
-            _radio.text = UiFactory.Localize(line);
-            _radioLeft = RadioSeconds;
+            var levelAnchor = leftHanded ? GameUi.TopRight : GameUi.TopLeft;
+            float side = leftHanded ? -1f : 1f;
+            var plate = GameUi.Sprite(column, "ui_tile_on", levelAnchor, new Vector2(84f * side, -94f), new Vector2(120f, 132f)).transform;
+            GameUi.Text(plate, "Lv", 28, GameUi.Middle, new Vector2(0f, 35f), new Vector2(116f, 38f), Palette.Bike, 26f);
+            _level = GameUi.Text(plate, "", 60, GameUi.Middle, new Vector2(0f, -18f), new Vector2(116f, 72f), Palette.Ink, 42f);
+
+            _hpFill = Bar(column, "ui_bar_fill_hp", new Vector2(-92f, -68f), new Vector2(528f, 48f));
+            _hpFlash = UiFactory.CreateRounded(_hpFill.transform, Vector2.zero, Vector2.zero, Color.clear, 12);
+            UiFactory.Stretch(_hpFlash.rectTransform);
+            GameUi.Sprite(column, "icon_heart", GameUi.Top, new Vector2(-356f, -68f), new Vector2(64f, 64f));
+            _xpFill = Bar(column, "ui_bar_fill_xp", new Vector2(-92f, -124f), new Vector2(528f, 32f));
+            GameUi.Sprite(column, "icon_parcel", GameUi.Top, new Vector2(-356f, -124f), new Vector2(60f, 60f));
+
+            GameUi.Sprite(column, "ui_tile", GameUi.TopRight, new Vector2(-258f, -66f), new Vector2(188f, 68f));
+            GameUi.Sprite(column, "icon_clock", GameUi.TopRight, new Vector2(-325f, -66f), new Vector2(42f, 42f));
+            _time = GameUi.Text(column, "", 44, GameUi.TopRight, new Vector2(-236f, -66f), new Vector2(136f, 64f), Palette.Ink, 30f);
+            GameUi.Sprite(column, "icon_drone_down", GameUi.TopRight, new Vector2(-322f, -130f), new Vector2(44f, 44f));
+            _kills = GameUi.Shadowed(GameUi.Text(column, "", 36, GameUi.TopRight, new Vector2(-229f, -130f), new Vector2(130f, 48f),
+                Palette.Ink, 26f, TextAlignmentOptions.Left));
+
+            GameUi.IconButton(column, "Pause", "glyph_pause", leftHanded ? GameUi.TopLeft : GameUi.TopRight,
+                new Vector2(-88f * side, -94f), new Vector2(128f, 140f), 54f, () => PausePressed?.Invoke());
         }
 
-        public void Tick(float dt)
+        private void BuildLoadoutRow(Transform column)
         {
-            _radioLeft = Mathf.Max(0f, _radioLeft - dt);
-            _radio.alpha = Mathf.Clamp01(_radioLeft / 0.6f); // full until the last 0.6 s
-        }
-
-        public void SetLevel(int level, float xpFraction)
-        {
-            SetWidth(_xpFill, BarWidth, xpFraction);
-            _level.text = $"{UiFactory.Localize("Lv")} {level}";
-        }
-
-        /// <summary>Shows the cards for the first pending level-up; <paramref name="pick"/> gets the chosen index.</summary>
-        public void ShowLevelUp(Ride ride, Action<int> pick)
-        {
-            _pick = pick;
-            for (int i = 0; i < LevelUpRoller.Cards; i++)
+            for (int i = 0; i < SlotsPerKind; i++)
             {
-                bool shown = i < ride.OfferCount;
-                _cards[i].gameObject.SetActive(shown);
-                _cardLines[i].gameObject.SetActive(shown);
-                if (shown)
-                {
-                    var item = ride.Offer[i];
-                    int level = ride.Loadout.Level(item);
-                    if (ride.Loadout.CanEvolve(item))
-                    {
-                        _cardTitles[i].text = $"{UiFactory.Localize(ItemText.EvolvedName(item))}  <size=70%>{UiFactory.Localize("EVOLVE")}</size>";
-                        _cardLines[i].text = UiFactory.Localize("Evolved: double damage, wider reach.");
-                        continue;
-                    }
-
-                    string tag = level == 0 ? UiFactory.Localize("NEW") : $"{UiFactory.Localize("Lv")} {level} → {level + 1}";
-                    _cardTitles[i].text = $"{UiFactory.Localize(ItemText.Name(item))}  <size=70%>{tag}</size>";
-                    _cardLines[i].text = UiFactory.Localize(ItemText.Line(item));
-                }
+                _weaponSlots[i] = CreateSlot(column, new Vector2(62f + 80f * i, -224f), 76f, 58f, 3f, new Vector2(22f, -25f),
+                    new Vector2(40f, 34f), Palette.WeaponChip);
+                _passiveSlots[i] = CreateSlot(column, new Vector2(560f + 68f * i, -224f), 64f, 48f, 1f, new Vector2(18f, -25f),
+                    new Vector2(36f, 34f), Palette.PassiveChip);
             }
-
-            _reroll.gameObject.SetActive(ride.RerollsLeft > 0);
-            _levelUp.SetActive(true);
-            Joystick.Release();
-            Joystick.enabled = false;
         }
 
-        public void HideLevelUp()
+        private static Slot CreateSlot(Transform column, Vector2 offset, float plate, float icon, float iconLift, Vector2 chipOffset,
+            Vector2 chipSize, Color chipColor)
         {
-            _levelUp.SetActive(false);
-            Joystick.enabled = true;
+            var slot = new Slot { Root = GameUi.Group(column, "Slot", GameUi.TopLeft, offset, new Vector2(plate, plate)) };
+            slot.Plate = new ItemPlate(slot.Root, GameUi.Middle, Vector2.zero, plate, icon);
+            slot.Plate.Icon.rectTransform.anchoredPosition = new Vector2(0f, iconLift);
+            slot.Chip = new LevelChip(slot.Root, chipOffset, chipSize, chipColor);
+            slot.Root.gameObject.SetActive(false);
+            return slot;
+        }
+
+        private void BuildBoss(Transform column)
+        {
+            _bossRect = GameUi.Group(column, "Boss strip", GameUi.Top, new Vector2(0f, BossY), new Vector2(1032f, 72f));
+            _boss = _bossRect.gameObject;
+            var back = GameUi.Sprite(_bossRect, "ui_tile", GameUi.Middle, Vector2.zero, new Vector2(1032f, 72f));
+            back.color = new Color(1f, 1f, 1f, 0.65f);
+            _bossIcon = GameUi.Sprite(_bossRect, "boss_dispatcher", GameUi.Middle, new Vector2(-476f, 0f), new Vector2(56f, 56f));
+            _bossIcon.preserveAspect = true; // the Freight Hauler isn't square
+            GameUi.Sprite(_bossRect, "ui_bar_track", GameUi.Middle, new Vector2(-20f, 0f), new Vector2(832f, 40f));
+            _bossFill = Fill(_bossRect, "ui_bar_fill_boss", GameUi.Middle, new Vector2(-20f - BossBarWidth * 0.5f, 0f), 32f);
+            _bossName = GameUi.Shadowed(GameUi.Text(_bossRect, "", 30, GameUi.Middle, new Vector2(-136f, 0f), new Vector2(560f, 40f),
+                Palette.Ink, 26f, TextAlignmentOptions.Left));
+            _bossPercent = GameUi.Shadowed(GameUi.Text(_bossRect, "", 32, GameUi.Middle, new Vector2(452f, 0f), new Vector2(104f, 56f),
+                Palette.Ink, 26f, TextAlignmentOptions.Right));
+            _boss.SetActive(false);
+        }
+
+        private void BuildRadio(Transform column)
+        {
+            _radioRect = GameUi.Group(column, "Radio strip", GameUi.Top, new Vector2(0f, RadioY), new Vector2(1032f, 96f));
+            _radioGroup = _radioRect.gameObject.AddComponent<CanvasGroup>();
+            _radioGroup.alpha = 0f;
+            _radioGroup.blocksRaycasts = false;
+            GameUi.Sprite(_radioRect, "ui_tile", GameUi.Middle, Vector2.zero, new Vector2(1032f, 96f));
+            GameUi.Sprite(_radioRect, "glyph_radio", GameUi.Middle, new Vector2(-468f, 0f), new Vector2(56f, 56f)).color = Palette.Bike;
+            _radio = GameUi.Shadowed(GameUi.Text(_radioRect, "", 30, GameUi.Middle, new Vector2(38f, 0f), new Vector2(924f, 84f),
+                Palette.Ink, alignment: TextAlignmentOptions.Left));
+            _radio.fontSizeMin = 28f;
+            _radio.fontSizeMax = 30f;
+            _radio.enableAutoSizing = true;
+            _radio.lineSpacing = -30f;
+        }
+
+        private void BuildGauge(Transform column, bool leftHanded, float bonusFraction)
+        {
+            var corner = leftHanded ? GameUi.BottomRight : GameUi.BottomLeft;
+            var gauge = GameUi.Group(column, "Speed", corner, new Vector2(leftHanded ? -284f : 284f, 100f), new Vector2(520f, 152f));
+            GameUi.Sprite(gauge, "ui_panel", GameUi.Middle, Vector2.zero, new Vector2(520f, 152f)).color = new Color(1f, 1f, 1f, 0.92f);
+            _speedBolt = GameUi.Sprite(gauge, "glyph_bolt", GameUi.Middle, new Vector2(-218f, 32f), new Vector2(44f, 44f));
+            _speedBolt.color = Palette.Bike;
+            _speedLabel = GameUi.Shadowed(GameUi.Text(gauge, "SPEED", 34, GameUi.Middle, new Vector2(-10f, 32f), new Vector2(360f, 56f),
+                Palette.Ink, 26f, TextAlignmentOptions.Left));
+            GameUi.Sprite(gauge, "ui_gauge_track", GameUi.Middle, new Vector2(0f, -32f), new Vector2(GaugeWidth, 52f));
+            _speedFill = GameUi.Sprite(gauge, "ui_gauge_fill_cyan", GameUi.Middle, new Vector2(0f, -32f), new Vector2(GaugeWidth, 52f));
+            _speedFill.type = Image.Type.Filled;
+            _speedFill.fillMethod = Image.FillMethod.Horizontal;
+            _speedFill.fillAmount = 0f;
+            GameUi.Solid(gauge, Palette.Bonus, GameUi.Middle, new Vector2(GaugeWidth * (bonusFraction - 0.5f), -28f), new Vector2(8f, 68f));
+        }
+
+        /// <summary>A track with its fill, both centred at a point under the top of the column; returns the fill.</summary>
+        private static Image Bar(Transform column, string fill, Vector2 offset, Vector2 size)
+        {
+            GameUi.Sprite(column, "ui_bar_track", GameUi.Top, offset, size);
+            return Fill(column, fill, GameUi.Top, new Vector2(offset.x - BarWidth * 0.5f, offset.y), size.y - 8f);
+        }
+
+        /// <summary>A bar fill growing to the right from <paramref name="left"/>; size it with <see cref="SetFill"/>.</summary>
+        private static Image Fill(Transform parent, string sprite, Vector2 anchor, Vector2 left, float height)
+        {
+            var fill = GameUi.Sprite(parent, sprite, anchor, left, new Vector2(height, height));
+            fill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            return fill;
+        }
+
+        private static void SetFill(Image fill, float width, float fraction)
+        {
+            fill.enabled = fraction > 0f;
+            var rect = fill.rectTransform;
+            rect.sizeDelta = new Vector2(Mathf.Max(24f, width * Mathf.Clamp01(fraction)), rect.sizeDelta.y); // 24: its two round ends
         }
 
         public void SetTime(float seconds)
         {
             int s = (int)seconds;
-            _time.text = UiFactory.Tabular($"{s / 60}:{s % 60:00}");
+            if (s != _shownSeconds)
+            {
+                _shownSeconds = s;
+                _time.text = UiFactory.Tabular(Clock(s));
+            }
         }
 
-        public void SetHp(float fraction) => SetWidth(_hpFill, BarWidth, fraction);
+        public void SetKills(int kills)
+        {
+            if (kills != _shownKills)
+            {
+                _shownKills = kills;
+                _kills.SetText("{0}", kills);
+            }
+        }
+
+        public void SetLevel(int level, float xpFraction)
+        {
+            SetFill(_xpFill, BarWidth, xpFraction);
+            if (level != _shownLevel)
+            {
+                _shownLevel = level;
+                _level.SetText("{0}", level);
+            }
+        }
+
+        public void SetHp(float fraction) => SetFill(_hpFill, BarWidth, fraction);
 
         public void SetSpeed(float fraction, bool bonus)
         {
-            SetWidth(_speedFill, GaugeWidth, fraction);
-            _speedFillImage.color = bonus ? Palette.Bonus : Palette.Bike;
+            _speedFill.fillAmount = fraction;
+            if (bonus == _shownBonus)
+            {
+                return;
+            }
+
+            _shownBonus = bonus;
+            _speedFill.sprite = GameArt.Get(bonus ? "ui_gauge_fill_gold" : "ui_gauge_fill_cyan");
+            _speedBolt.color = bonus ? Palette.Bonus : Palette.Bike;
+            _speedLabel.color = bonus ? Palette.Bonus : Palette.Ink;
+        }
+
+        /// <summary>Shows what the bike carries, in pick order; a new part punches in.</summary>
+        public void SetLoadout(Loadout loadout)
+        {
+            if (loadout != _loadout)
+            {
+                _loadout = loadout; // a new ride
+                _owned.Clear();
+                for (int i = 0; i < SlotsPerKind; i++)
+                {
+                    _weaponSlots[i].Root.gameObject.SetActive(false);
+                    _passiveSlots[i].Root.gameObject.SetActive(false);
+                }
+            }
+
+            for (int i = 0; i < Loadout.ItemCount; i++)
+            {
+                var item = (ItemKind)i;
+                if (loadout.Owns(item) && !_owned.Contains(item))
+                {
+                    _owned.Add(item);
+                }
+            }
+
+            int weapons = 0, passives = 0;
+            foreach (var item in _owned)
+            {
+                Show(ItemText.IsWeapon(item) ? _weaponSlots[weapons++] : _passiveSlots[passives++], item);
+            }
+        }
+
+        private void Show(Slot slot, ItemKind item)
+        {
+            int level = _loadout.Level(item);
+            bool evolved = _loadout.Evolved(item);
+            bool shown = slot.Root.gameObject.activeSelf;
+            if (shown && slot.Item == item && slot.Level == level && slot.Evolved == evolved)
+            {
+                return;
+            }
+
+            slot.Item = item;
+            slot.Level = level;
+            slot.Evolved = evolved;
+            slot.Plate.Set(item, evolved);
+            slot.Chip.Set(level, evolved);
+            slot.Root.gameObject.SetActive(true);
+            if (!shown && !JuiceFx.ReduceMotion)
+            {
+                Tween.Scale(slot.Root, 1.6f, 1f, 0.22f, Ease.OutBack, useUnscaledTime: true);
+            }
+        }
+
+        /// <summary>The boss's health strip, dropping in and filling up the first time.</summary>
+        public void SetBoss(EnemyKind kind, float fraction)
+        {
+            if (!_boss.activeSelf || kind != _bossKind)
+            {
+                _bossKind = kind;
+                _bossAge = 0f;
+                _shownPercent = -1;
+                bool freight = kind == EnemyKind.Freight;
+                _bossIcon.sprite = GameArt.Get(freight ? "boss_freight" : "boss_dispatcher");
+                _bossName.text = UiFactory.Localize(freight ? "Freight Hauler" : "Dispatcher");
+                _boss.SetActive(true);
+            }
+
+            _bossFraction = Mathf.Clamp01(fraction);
+            int percent = Mathf.CeilToInt(_bossFraction * 100f);
+            if (percent != _shownPercent)
+            {
+                _shownPercent = percent;
+                _bossPercent.SetText("{0}%", percent);
+            }
+
+            AnimateBoss();
+        }
+
+        public void HideBoss() => _boss.SetActive(false);
+
+        private void AnimateBoss()
+        {
+            float drop = JuiceFx.ReduceMotion ? 1f : Mathf.Clamp01(_bossAge / 0.24f);
+            float fill = JuiceFx.ReduceMotion ? 1f : Mathf.Clamp01(_bossAge / 0.4f);
+            _bossRect.anchoredPosition = new Vector2(0f, BossY + 120f * (1f - drop) * (1f - drop));
+            SetFill(_bossFill, BossBarWidth, _bossFraction * fill);
+        }
+
+        /// <summary>A line from dispatch in the radio strip, fading out after a few seconds (call <see cref="Tick"/>).</summary>
+        public void ShowRadio(string line, float seconds = RadioSeconds)
+        {
+            _radio.text = UiFactory.Localize(line);
+            _radioLeft = _radioFor = seconds;
+        }
+
+        public void Tick(float dt)
+        {
+            _bossAge += dt;
+            _radioLeft = Mathf.Max(0f, _radioLeft - dt);
+            float arrived = JuiceFx.ReduceMotion ? 1f : Mathf.Clamp01((_radioFor - _radioLeft) / 0.16f);
+            _radioGroup.alpha = arrived * Mathf.Clamp01(_radioLeft / 0.6f); // full until the last 0.6 s
+            _radioRect.anchoredPosition = new Vector2(0f, (_boss.activeSelf ? RadioUnderBossY : RadioY) + 24f * (1f - arrived));
         }
 
         public void HideHint() => _hint.gameObject.SetActive(false);
@@ -222,83 +394,10 @@ namespace NightCourier.UI
         {
             _hurt.color = Color.clear;
             JuiceFx.Flash(_hurt, new Color(Palette.Hurt.r, Palette.Hurt.g, Palette.Hurt.b, 0.3f), 0.3f);
+            _hpFlash.color = Color.clear;
+            JuiceFx.Flash(_hpFlash, new Color(1f, 1f, 1f, 0.9f), 0.08f);
         }
 
-        public void ShowPause(bool shown)
-        {
-            _pause.SetActive(shown);
-            Joystick.enabled = !shown;
-            if (shown)
-            {
-                Joystick.Release();
-            }
-        }
-
-        public void ShowResults(string title, string body, IReadOnlyList<(string name, float damage)> chart)
-        {
-            _resultsTitle.text = UiFactory.Localize(title);
-            _resultsBody.text = body;
-            float top = chart.Count > 0 ? chart[0].damage : 1f;
-            for (int i = 0; i < ChartRows; i++)
-            {
-                bool shown = i < chart.Count;
-                _chartNames[i].gameObject.SetActive(shown);
-                _chartBars[i].parent.gameObject.SetActive(shown); // the track; the fill is its child
-                _chartValues[i].gameObject.SetActive(shown);
-                if (shown)
-                {
-                    _chartNames[i].text = UiFactory.Localize(chart[i].name);
-                    SetWidth(_chartBars[i], ChartWidth, chart[i].damage / top);
-                    _chartValues[i].text = UiFactory.Tabular(Mathf.RoundToInt(chart[i].damage).ToString());
-                }
-            }
-            _results.SetActive(true);
-            Joystick.Release();
-            Joystick.enabled = false;
-        }
-
-        public void HideResults()
-        {
-            _results.SetActive(false);
-            Joystick.enabled = true;
-        }
-
-        /// <summary>A track with a fill anchored at its left end; returns the fill.</summary>
-        private static Image Bar(Transform parent, Vector2 anchor, Vector2 leftEdge, float width, float height, Color color)
-        {
-            var track = UiFactory.CreateRounded(parent, Vector2.zero, new Vector2(width, height), new Color(1f, 1f, 1f, 0.12f), (int)(height * 0.5f));
-            var rect = track.rectTransform;
-            rect.pivot = new Vector2(0f, 0.5f);
-            UiFactory.Place(track, anchor, leftEdge);
-
-            var fill = UiFactory.CreateRounded(rect, Vector2.zero, new Vector2(width, height), color, (int)(height * 0.5f));
-            var fillRect = fill.rectTransform;
-            fillRect.anchorMin = fillRect.anchorMax = fillRect.pivot = new Vector2(0f, 0.5f);
-            fillRect.anchoredPosition = Vector2.zero;
-            return fill;
-        }
-
-        private static void SetWidth(RectTransform fill, float width, float fraction) =>
-            fill.sizeDelta = new Vector2(Mathf.Max(fill.sizeDelta.y, width * Mathf.Clamp01(fraction)), fill.sizeDelta.y);
-
-        private static GameObject Panel(Transform canvas, string title, out TextMeshProUGUI titleLabel, out TextMeshProUGUI body)
-        {
-            var root = UiFactory.CreateRect(title, canvas);
-            UiFactory.Stretch(root);
-            UiFactory.CreateOverlay(root);
-            var card = UiFactory.CreateCard(root, Vector2.zero, new Vector2(820f, 900f));
-            titleLabel = UiFactory.CreateText(card, title, 80, new Vector2(0f, 330f), new Vector2(760f, 120f), font: UiFont.Display);
-            titleLabel.color = UiFactory.Ink;
-            body = UiFactory.CreateText(card, "", 50, new Vector2(0f, 170f), new Vector2(720f, 220f));
-            body.color = UiFactory.Muted;
-            root.gameObject.SetActive(false);
-            return root.gameObject;
-        }
-
-        private static void Button(Transform panel, string label, float y, Action onClick, ButtonStyle style = ButtonStyle.Primary)
-        {
-            var card = panel.Find("Card");
-            UiFactory.CreateButton(card, label, new Vector2(0f, y - 120f), new Vector2(560f, 150f), onClick, style);
-        }
+        private static string Clock(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
     }
 }

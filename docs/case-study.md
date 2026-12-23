@@ -35,7 +35,8 @@ and a query looks at a few cells instead of every drone.
 - **Garbage**: a dotnet test steps rides of 100, 300 and 500 drones, with all weapons firing and level-ups taken,
   and asserts 0 bytes allocated per step (`GC.GetAllocatedBytesForCurrentThread`). Shots, spikes, orbs, parcels and
   kill flashes all live in fixed ring buffers.
-- **Drawing**: one pooled SpriteRenderer per alive drone, placed in a single loop; no `Update()` per drone.
+- **Drawing**: two pooled SpriteRenderers per alive drone (hull and shadow; above 150 drones only
+  the big ones keep a shadow), placed in a single loop; no `Update()` per drone.
 - **A trap avoided**: queries pad their radius by the largest drone. Adding the 1.6-unit boss to that pad would have
   doubled every drone's query radius all game long. The boss is left out of the pad; weapons widen theirs only
   while a boss is alive.
@@ -59,8 +60,8 @@ pessimistic player. Tests ride it through hundreds of seeded shifts:
 
 ## Smaller things
 
-- **No art files.** Every sprite (bike, drones, both maps' city tiles, beams, rings) is drawn at startup from signed
-  distance functions or pixel rules, so it ships with zero textures.
+- **Vector art.** Every sprite is an SVG in `ArtSource/`, exported to PNG (145 sprites); only the headlight beam is
+  still drawn in code.
 - **English, Vietnamese and Japanese.** Every label goes through one hook; a dotnet test scans the code for
   player-facing text and fails on any missing translation. Japanese glyphs come from a dynamic M PLUS Rounded 1c
   fallback added at startup, without touching TextMeshPro's assets on disk.
