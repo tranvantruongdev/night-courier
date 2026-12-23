@@ -17,11 +17,15 @@ namespace Template.UI
 
         /// <summary>Over the game world: translucent dark face, light icon or text.</summary>
         Glass,
+
+        /// <summary>A second strong action: highlight face, light text.</summary>
+        Highlight,
     }
 
     /// <summary>
-    /// Builds themed uGUI in code (TextMeshPro text, rounded shapes, tactile buttons), so games need no prefabs.
-    /// Looks come from <see cref="UiTheme.Current"/>. Positions and sizes are reference pixels (1080×1920).
+    /// Builds themed uGUI in code (TextMeshPro text, rounded shapes or skin sprites, tactile buttons), so games need
+    /// no prefabs. Looks come from <see cref="UiTheme.Current"/>. Positions and sizes are reference pixels
+    /// (<see cref="UiTheme.reference"/>).
     /// </summary>
     public static class UiFactory
     {
@@ -60,8 +64,7 @@ namespace Template.UI
 
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.referenceResolution = Theme.reference;
             return canvas;
         }
 
@@ -115,6 +118,12 @@ namespace Template.UI
         {
             var image = CreatePanel(parent, Theme.overlay);
             image.raycastTarget = true;
+            if (Theme.overlayImage != null)
+            {
+                image.sprite = Theme.overlayImage;
+                image.color = Color.white;
+            }
+
             return image;
         }
 
@@ -137,6 +146,24 @@ namespace Template.UI
         public static Image CreateRounded(Transform parent, Vector2 anchoredPosition, Vector2 size, Color color, int radius) =>
             CreateImage(parent, UiSprites.RoundedRect(radius), anchoredPosition, size, color, true);
 
+        /// <summary>
+        /// A skin sprite in its own colours: nine-sliced (or tiled) when it has a border, stretched to the size
+        /// otherwise. <paramref name="borderScale"/> is the size of the border on screen.
+        /// </summary>
+        public static Image CreateSkin(Transform parent, Sprite sprite, Vector2 anchoredPosition, Vector2 size, float borderScale = 1f,
+            bool tiled = false)
+        {
+            var image = CreateImage(parent, sprite, anchoredPosition, size, Color.white);
+            image.preserveAspect = false;
+            if (sprite.border != Vector4.zero)
+            {
+                image.type = tiled ? Image.Type.Tiled : Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = 1f / borderScale;
+            }
+
+            return image;
+        }
+
         /// <summary>Soft drop shadow for a rounded shape. Create it before the shape so it draws underneath.</summary>
         public static Image AddShadow(Transform parent, Vector2 anchoredPosition, Vector2 size, int radius, float alpha = 0.28f, float drop = 10f)
         {
@@ -146,15 +173,26 @@ namespace Template.UI
             return image;
         }
 
-        /// <summary>Paper card with a soft shadow. Returns the card's root: put its content inside.</summary>
+        /// <summary>Card (paper, or the theme's sprite) with a soft shadow. Returns the card's root: put its content inside.</summary>
         public static RectTransform CreateCard(Transform parent, Vector2 anchoredPosition, Vector2 size)
         {
             var root = CreateRect("Card", parent);
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
             root.anchoredPosition = anchoredPosition;
             root.sizeDelta = size;
-            AddShadow(root, Vector2.zero, size, Theme.cardRadius, 0.32f, 16f);
-            var face = CreateRounded(root, Vector2.zero, size, Theme.paper, Theme.cardRadius);
+            if (Theme.card != null && Theme.cardShadow != null)
+            {
+                CreateSkin(root, Theme.cardShadow, new Vector2(0f, -Theme.cardShadowDrop),
+                    size + Vector2.one * (Theme.cardShadowOutset * 2f), Theme.cardBorderScale).name = "Shadow";
+            }
+            else
+            {
+                AddShadow(root, Vector2.zero, size, Theme.cardRadius, 0.32f, 16f);
+            }
+
+            var face = Theme.card != null
+                ? CreateSkin(root, Theme.card, Vector2.zero, size, Theme.cardBorderScale, Theme.cardTiled)
+                : CreateRounded(root, Vector2.zero, size, Theme.paper, Theme.cardRadius);
             face.name = "Face";
             face.raycastTarget = true; // taps on the card don't fall through to the overlay behind it
             return root;
@@ -180,6 +218,16 @@ namespace Template.UI
             return label;
         }
 
+        /// <summary>Keeps a label on one line, shrinking it from its current size down to <paramref name="min"/> to fit its rect.</summary>
+        public static T Fit<T>(T label, float min) where T : TMP_Text
+        {
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = Mathf.Min(min, label.fontSize);
+            label.enableAutoSizing = true;
+            return label;
+        }
+
         /// <summary>Wraps digits so they don't jitter as a counter changes.</summary>
         public static string Tabular(string digits) => $"<mspace=0.58em>{digits}</mspace>";
 
@@ -194,17 +242,21 @@ namespace Template.UI
             hit.color = Color.clear; // the whole root is the tap target; the visuals sit inside it
 
             int radius = Mathf.Min(Theme.buttonRadius, Mathf.RoundToInt(size.y * 0.5f));
-            var colors = StyleColors(style);
-            if (style != ButtonStyle.Glass)
+            var skin = style == ButtonStyle.Primary ? Theme.buttonPrimary
+                : style == ButtonStyle.Secondary ? Theme.buttonSecondary
+                : style == ButtonStyle.Highlight ? Theme.buttonHighlight
+                : null;
+            var face = CreateButtonFace(root, skin, style, size, radius, 8f);
+            AddContent(root, label, icon, size, skin != null ? Theme.contentLift : 0f, StyleColors(style).text);
+
+            var button = Finish(root, face, onClick);
+            if (skin != null && Theme.buttonDisabled != null)
             {
-                // A darker lip under the face gives the button depth.
-                CreateRounded(root, new Vector2(0f, -8f), size, colors.edge, radius).name = "Lip";
+                button.transition = Selectable.Transition.SpriteSwap;
+                button.spriteState = new SpriteState { disabledSprite = Theme.buttonDisabled };
             }
 
-            var face = CreateRounded(root, Vector2.zero, size, colors.face, radius);
-            face.name = "Face";
-            AddContent(root, label, icon, size, colors.text);
-            return Finish(root, face, onClick);
+            return button;
         }
 
         /// <summary>Round icon button; the tap target is at least <see cref="MinHitSize"/> even when the circle is smaller.</summary>
@@ -221,21 +273,20 @@ namespace Template.UI
 
             var size = new Vector2(diameter, diameter);
             int radius = Mathf.RoundToInt(diameter * 0.5f);
-            var colors = StyleColors(style);
-            if (style != ButtonStyle.Glass)
-            {
-                CreateRounded(root, new Vector2(0f, -6f), size, colors.edge, radius).name = "Lip";
-            }
-
-            var face = CreateRounded(root, Vector2.zero, size, colors.face, radius);
-            face.name = "Face";
+            var skin = style == ButtonStyle.Primary ? Theme.roundPrimary
+                : style == ButtonStyle.Secondary ? Theme.roundSecondary
+                : null;
+            var face = CreateButtonFace(root, skin, style, size, radius, 6f);
+            var centre = new Vector2(0f, skin != null ? Theme.contentLift * 0.5f : 0f);
+            var color = StyleColors(style).text;
             if (icon != null)
             {
-                CreateImage(root, icon, Vector2.zero, size * 0.5f, colors.text).name = "Icon";
+                CreateImage(root, icon, centre, size * 0.5f, color).name = "Icon";
             }
             else
             {
-                CreateText(root, fallbackLabel, Mathf.RoundToInt(diameter * 0.4f), Vector2.zero, size).color = colors.text;
+                int fontSize = Mathf.RoundToInt(diameter * 0.4f);
+                Fit(CreateText(root, fallbackLabel, fontSize, centre, size), MinLabelSize(fontSize)).color = color;
             }
 
             return Finish(root, face, onClick);
@@ -259,13 +310,13 @@ namespace Template.UI
 
             const float trackHeight = 24f;
             const float knob = 64f;
-            CreateRounded(root, Vector2.zero, new Vector2(width, trackHeight), Theme.paperEdge, 12).name = "Track";
+            SkinOrRounded(root, Theme.sliderTrack, Vector2.zero, new Vector2(width, trackHeight), Theme.paperEdge, 12).name = "Track";
 
             var fillArea = CreateRect("Fill Area", root);
             fillArea.anchorMin = new Vector2(0f, 0.5f);
             fillArea.anchorMax = new Vector2(1f, 0.5f);
             fillArea.sizeDelta = new Vector2(0f, trackHeight);
-            var fill = CreateRounded(fillArea, Vector2.zero, Vector2.zero, Theme.accent, 12);
+            var fill = SkinOrRounded(fillArea, Theme.sliderFill, Vector2.zero, Vector2.zero, Theme.accent, 12);
             fill.rectTransform.anchorMin = Vector2.zero;
             fill.rectTransform.anchorMax = new Vector2(0f, 1f);
             fill.rectTransform.sizeDelta = Vector2.zero;
@@ -276,8 +327,13 @@ namespace Template.UI
             slideArea.offsetMax = new Vector2(-knob * 0.5f, 0f);
             var handle = CreateRect("Handle", slideArea);
             handle.sizeDelta = new Vector2(knob, 0f);
-            AddShadow(handle, Vector2.zero, new Vector2(knob, knob), Mathf.RoundToInt(knob * 0.5f), 0.3f, 4f);
-            var knobFace = CreateRounded(handle, Vector2.zero, new Vector2(knob, knob), Color.white, Mathf.RoundToInt(knob * 0.5f));
+            if (Theme.sliderKnob == null)
+            {
+                AddShadow(handle, Vector2.zero, new Vector2(knob, knob), Mathf.RoundToInt(knob * 0.5f), 0.3f, 4f);
+            }
+
+            var knobFace = SkinOrRounded(handle, Theme.sliderKnob, Vector2.zero, new Vector2(knob, knob), Color.white,
+                Mathf.RoundToInt(knob * 0.5f));
 
             var slider = root.gameObject.AddComponent<Slider>();
             slider.fillRect = fill.rectTransform;
@@ -292,23 +348,29 @@ namespace Template.UI
 
         /// <summary>On/off switch row: label on the left, sliding switch on the right. The whole row is the tap target.</summary>
         public static Toggle CreateToggle(Transform parent, string label, Vector2 anchoredPosition, Action<bool> onChanged,
-            Sprite icon = null, float width = 760f)
+            Sprite icon = null, float width = 760f, float height = MinHitSize)
         {
             var row = CreateRect("Toggle " + label, parent);
             row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
             row.anchoredPosition = anchoredPosition;
-            row.sizeDelta = new Vector2(width, MinHitSize);
+            row.sizeDelta = new Vector2(width, height);
             var hit = row.gameObject.AddComponent<Image>();
             hit.color = Color.clear;
             AddRowLabel(row, label, icon, width - 220f, 0f);
 
             var trackSize = new Vector2(124f, 68f);
-            var track = CreateRounded(row, new Vector2(width * 0.5f - trackSize.x * 0.5f, 0f), trackSize, Theme.paperEdge, 34);
+            bool skinned = Theme.switchOn != null && Theme.switchOff != null;
+            var track = SkinOrRounded(row, skinned ? Theme.switchOff : null,
+                new Vector2(width * 0.5f - trackSize.x * 0.5f, 0f), trackSize, Theme.paperEdge, 34);
             track.name = "Track";
             var knob = CreateRect("Knob", track.rectTransform);
             knob.sizeDelta = new Vector2(56f, 56f);
-            AddShadow(knob, Vector2.zero, knob.sizeDelta, 28, 0.25f, 3f);
-            CreateRounded(knob, Vector2.zero, knob.sizeDelta, Color.white, 28);
+            if (Theme.switchKnob == null)
+            {
+                AddShadow(knob, Vector2.zero, knob.sizeDelta, 28, 0.25f, 3f);
+            }
+
+            SkinOrRounded(knob, Theme.switchKnob, Vector2.zero, knob.sizeDelta, Color.white, 28);
 
             var toggle = row.gameObject.AddComponent<Toggle>();
             toggle.transition = Selectable.Transition.None;
@@ -319,6 +381,12 @@ namespace Template.UI
             visual.Travel = trackSize.x - trackSize.y;
             visual.OffColor = Theme.paperEdge;
             visual.OnColor = Theme.accent;
+            if (skinned)
+            {
+                visual.OffSprite = Theme.switchOff;
+                visual.OnSprite = Theme.switchOn;
+            }
+
             toggle.onValueChanged.AddListener(v =>
             {
                 UiFeedback.RaisePressed();
@@ -333,31 +401,63 @@ namespace Template.UI
             {
                 case ButtonStyle.Secondary:
                     // Lighter than the paper so it still reads as a button when it sits on a paper card.
-                    return (Color.Lerp(Theme.paper, Color.white, 0.7f), Theme.paperEdge, Theme.ink);
+                    return (Color.Lerp(Theme.paper, Color.white, 0.7f), Theme.paperEdge,
+                        Theme.secondaryInk.a > 0f ? Theme.secondaryInk : Theme.ink);
                 case ButtonStyle.Glass:
                     return (new Color(0f, 0f, 0f, 0.32f), Color.clear, Theme.textOnDark);
+                case ButtonStyle.Highlight:
+                    return (Theme.highlight, Color.Lerp(Theme.highlight, Color.black, 0.2f), Theme.textOnDark);
                 default:
-                    return (Theme.accent, Theme.accentEdge, Theme.ink);
+                    return (Theme.accent, Theme.accentEdge, Theme.primaryInk.a > 0f ? Theme.primaryInk : Theme.ink);
             }
         }
 
+        private static Image SkinOrRounded(Transform parent, Sprite skin, Vector2 anchoredPosition, Vector2 size, Color color, int radius) =>
+            skin != null
+                ? CreateSkin(parent, skin, anchoredPosition, size)
+                : CreateRounded(parent, anchoredPosition, size, color, radius);
+
+        /// <summary>The button's "Face": the skin sprite, or else a drawn shape over a darker lip that gives it depth.</summary>
+        private static Image CreateButtonFace(RectTransform root, Sprite skin, ButtonStyle style, Vector2 size, int radius, float lip)
+        {
+            Image face;
+            if (skin != null)
+            {
+                face = CreateSkin(root, skin, Vector2.zero, size, Theme.buttonBorderScale);
+            }
+            else
+            {
+                var colors = StyleColors(style);
+                if (style != ButtonStyle.Glass)
+                {
+                    CreateRounded(root, new Vector2(0f, -lip), size, colors.edge, radius).name = "Lip";
+                }
+
+                face = CreateRounded(root, Vector2.zero, size, colors.face, radius);
+            }
+
+            face.name = "Face";
+            return face;
+        }
+
+        private static float MinLabelSize(int fontSize) => Mathf.Max(30f, fontSize * 0.6f);
+
         /// <summary>Icon and label centred as one group inside a button.</summary>
-        private static void AddContent(RectTransform root, string label, Sprite icon, Vector2 size, Color color)
+        private static void AddContent(RectTransform root, string label, Sprite icon, Vector2 size, float lift, Color color)
         {
             int fontSize = Mathf.RoundToInt(size.y * 0.38f);
             bool hasLabel = !string.IsNullOrEmpty(label);
             float iconSize = size.y * 0.46f;
+            var centre = new Vector2(0f, lift);
             if (icon != null && !hasLabel)
             {
-                CreateImage(root, icon, Vector2.zero, new Vector2(iconSize, iconSize), color).name = "Icon";
+                CreateImage(root, icon, centre, new Vector2(iconSize, iconSize), color).name = "Icon";
                 return;
             }
 
             if (icon == null)
             {
-                var plain = CreateText(root, label, fontSize, Vector2.zero, size);
-                plain.color = color;
-                plain.textWrappingMode = TextWrappingModes.NoWrap;
+                Fit(CreateText(root, label, fontSize, centre, size), MinLabelSize(fontSize)).color = color;
                 return;
             }
 
@@ -365,6 +465,7 @@ namespace Template.UI
             // (Measuring the text here returns 0 when a popup builds its buttons while still hidden.)
             var row = CreateRect("Content", root);
             row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
+            row.anchoredPosition = centre;
             row.sizeDelta = size;
             var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.MiddleCenter;
@@ -376,10 +477,9 @@ namespace Template.UI
             var image = CreateImage(row, icon, Vector2.zero, new Vector2(iconSize, iconSize), color);
             image.name = "Icon";
             var iconLayout = image.gameObject.AddComponent<LayoutElement>();
-            iconLayout.preferredWidth = iconLayout.preferredHeight = iconSize;
-            var text = CreateText(row, label, fontSize, Vector2.zero, size);
-            text.color = color;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
+            // The minimum keeps a long label from squeezing the icon; the label shrinks instead.
+            iconLayout.minWidth = iconLayout.preferredWidth = iconLayout.preferredHeight = iconSize;
+            Fit(CreateText(row, label, fontSize, Vector2.zero, size), MinLabelSize(fontSize)).color = color;
         }
 
         /// <summary>Left-aligned row label in ink, with an optional icon before it.</summary>

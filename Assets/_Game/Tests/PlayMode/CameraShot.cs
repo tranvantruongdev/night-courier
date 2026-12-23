@@ -47,9 +47,7 @@ namespace NightCourier.PlayModeTests
                 if (scaler != null && scaler.uiScaleMode == UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize)
                 {
                     var reference = scaler.referenceResolution;
-                    float logWidth = Mathf.Log(width / reference.x, 2f);
-                    float logHeight = Mathf.Log(height / reference.y, 2f);
-                    canvases[i].scaleFactor = Mathf.Pow(2f, Mathf.Lerp(logWidth, logHeight, scaler.matchWidthOrHeight));
+                    canvases[i].scaleFactor = Mathf.Min(width / reference.x, height / reference.y);
                 }
             }
 

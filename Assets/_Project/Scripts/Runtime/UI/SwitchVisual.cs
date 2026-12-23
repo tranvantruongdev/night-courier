@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace Template.UI
 {
     /// <summary>
-    /// Draws a <see cref="Toggle"/> as an on/off switch: the knob slides and the track takes the accent colour.
-    /// It follows <c>isOn</c> every frame, so <c>SetIsOnWithoutNotify</c> updates it too.
+    /// Draws a <see cref="Toggle"/> as an on/off switch: the knob slides and the track takes the accent colour, or, when
+    /// skinned, swaps to the on sprite half way. It follows <c>isOn</c> every frame, so <c>SetIsOnWithoutNotify</c> updates it too.
     /// </summary>
     [RequireComponent(typeof(Toggle))]
     public sealed class SwitchVisual : MonoBehaviour
@@ -19,6 +19,10 @@ namespace Template.UI
         public float Travel { get; set; }
         public Color OffColor { get; set; }
         public Color OnColor { get; set; }
+
+        /// <summary>Skinned track: set both sprites and they replace the colours.</summary>
+        public Sprite OffSprite { get; set; }
+        public Sprite OnSprite { get; set; }
 
         private void Awake() => _toggle = GetComponent<Toggle>();
 
@@ -36,7 +40,14 @@ namespace Template.UI
 
             float eased = _position * _position * (3f - 2f * _position);
             Knob.anchoredPosition = new Vector2(Mathf.Lerp(-Travel, Travel, eased) * 0.5f, 0f);
-            Track.color = Color.Lerp(OffColor, OnColor, eased);
+            if (OnSprite != null)
+            {
+                Track.sprite = eased < 0.5f ? OffSprite : OnSprite;
+            }
+            else
+            {
+                Track.color = Color.Lerp(OffColor, OnColor, eased);
+            }
         }
     }
 }

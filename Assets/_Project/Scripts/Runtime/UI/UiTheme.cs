@@ -13,7 +13,7 @@ namespace Template.UI
     /// <summary>
     /// The look of every code-built screen: fonts, colours, corner radii, motion timings and icons.
     /// A game puts its own asset at <c>Resources/UiTheme</c>; without one, neutral defaults and TextMeshPro's
-    /// default font are used. Sizes are reference pixels on the 1080×1920 canvas.
+    /// default font are used. Sizes are reference pixels on the <see cref="reference"/> canvas.
     /// </summary>
     [CreateAssetMenu(menuName = "Template/UI Theme", fileName = "UiTheme")]
     public sealed class UiTheme : ScriptableObject
@@ -68,6 +68,47 @@ namespace Template.UI
         public Sprite iconStar;
         public Sprite iconCheck;
 
+        [Header("Skin (optional: shapes are drawn in code when empty)")]
+        public Sprite card;
+        public bool cardTiled;
+        public Sprite cardShadow;
+        public float cardShadowOutset = 32f;
+        public float cardShadowDrop = 16f;
+        public Sprite buttonPrimary;
+        public Sprite buttonSecondary;
+        public Sprite buttonHighlight;
+
+        [Tooltip("Shown by a skinned button that is not interactable, instead of fading it.")]
+        public Sprite buttonDisabled;
+
+        public Sprite roundPrimary;
+        public Sprite roundSecondary;
+        public Sprite sliderTrack;
+        public Sprite sliderFill;
+        public Sprite sliderKnob;
+        public Sprite switchOn;
+        public Sprite switchOff;
+        public Sprite switchKnob;
+        public Sprite overlayImage;
+
+        [Tooltip("Size of the nine-slice border on screen.")]
+        public float buttonBorderScale = 1f;
+
+        [Tooltip("Size of the nine-slice border on screen.")]
+        public float cardBorderScale = 1f;
+
+        [Tooltip("How far labels and icons sit above a button's centre, because skinned buttons have a lower edge baked in.")]
+        public float contentLift;
+
+        [Tooltip("Label and icon colour on Primary buttons; alpha 0 = use ink.")]
+        public Color primaryInk = Color.clear;
+
+        [Tooltip("Label and icon colour on Secondary buttons; alpha 0 = use ink.")]
+        public Color secondaryInk = Color.clear;
+
+        [Tooltip("Canvas reference resolution; a landscape game sets 1920 x 1080.")]
+        public Vector2 reference = new Vector2(1080, 1920);
+
         [Header("Settings screen")]
         [TextArea] public string credits = "";
 
@@ -90,6 +131,8 @@ namespace Template.UI
                 return _current;
             }
         }
+
+        public bool IsPortrait => reference.x <= reference.y;
 
         public TMP_FontAsset Font(UiFont font)
         {

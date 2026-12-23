@@ -16,12 +16,15 @@ namespace Template.UI
         /// </summary>
         public static bool Enabled = !Application.isEditor && !Application.isMobilePlatform;
 
-        /// <summary>The column in screen pixels: the whole screen unless the frame is on and the screen is wider than 3:4.</summary>
+        /// <summary>
+        /// The column in screen pixels: the whole screen unless the frame is on, the game is portrait and the screen is
+        /// wider than 3:4.
+        /// </summary>
         public static Rect Column
         {
             get
             {
-                if (!Enabled)
+                if (!Enabled || !UiTheme.Current.IsPortrait)
                 {
                     return new Rect(0f, 0f, Screen.width, Screen.height);
                 }

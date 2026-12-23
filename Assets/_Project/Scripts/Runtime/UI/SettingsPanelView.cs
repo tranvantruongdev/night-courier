@@ -37,35 +37,41 @@ namespace Template.UI
             var dim = UiFactory.CreateOverlay(parent);
             dim.name = "Settings";
             var view = dim.gameObject.AddComponent<SettingsPanelView>();
-            var card = UiFactory.CreateCard(dim.rectTransform, Vector2.zero, new Vector2(900, 1240));
+            var card = UiFactory.CreateCard(dim.rectTransform, new Vector2(0, 8), new Vector2(896, 1376));
 
             // Title on the left, close button on the right of the same line.
-            var title = UiFactory.CreateText(card, "Settings", 88, new Vector2(-60, 515), new Vector2(640, 140),
+            var title = UiFactory.CreateText(card, "Settings", 92, new Vector2(-62, 570), new Vector2(620, 140),
                 TextAlignmentOptions.MidlineLeft, UiFont.Display);
             title.color = theme.ink;
-            UiFactory.CreateIconButton(card, theme.iconClose, new Vector2(370, 520), 96, () => view.CloseRequested?.Invoke(),
+            UiFactory.CreateIconButton(card, theme.iconClose, new Vector2(328, 576), 128, () => view.CloseRequested?.Invoke(),
                 ButtonStyle.Secondary, "x");
 
-            view._music = UiFactory.CreateSlider(card, "Music", new Vector2(0, 330), v => view.MusicChanged?.Invoke(v), theme.iconMusicOn);
-            view._sfx = UiFactory.CreateSlider(card, "Sound effects", new Vector2(0, 150), v => view.SfxChanged?.Invoke(v), theme.iconSoundOn);
-            view._haptics = UiFactory.CreateToggle(card, "Vibration", new Vector2(0, -20), v => view.HapticsChanged?.Invoke(v), theme.iconVibration);
-            view._reduceMotion = UiFactory.CreateToggle(card, "Reduce motion", new Vector2(0, -150),
-                v => view.ReduceMotionChanged?.Invoke(v), theme.iconMotion);
+            view._music = UiFactory.CreateSlider(card, "Music", new Vector2(0, 400), v => view.MusicChanged?.Invoke(v), theme.iconMusicOn, 744);
+            view._sfx = UiFactory.CreateSlider(card, "Sound effects", new Vector2(0, 210), v => view.SfxChanged?.Invoke(v), theme.iconSoundOn, 744);
+            view._haptics = UiFactory.CreateToggle(card, "Vibration", new Vector2(0, 30), v => view.HapticsChanged?.Invoke(v), theme.iconVibration,
+                744, 128);
+            view._reduceMotion = UiFactory.CreateToggle(card, "Reduce motion", new Vector2(0, -98),
+                v => view.ReduceMotionChanged?.Invoke(v), theme.iconMotion, 744, 128);
+            foreach (float y in new[] { -34f, -162f })
+            {
+                UiFactory.CreateRounded(card, new Vector2(0, y), new Vector2(744, 4), theme.paperEdge, 2).name = "Divider";
+            }
+
             bool languages = Languages.Length > 1;
             if (languages)
             {
                 view._languages = UiFactory.CreateRect("Languages", card);
                 view._languages.anchorMin = view._languages.anchorMax = new Vector2(0.5f, 0.5f);
-                view._languages.anchoredPosition = new Vector2(0, -270);
-                view._languages.sizeDelta = new Vector2(760, 100);
+                view._languages.anchoredPosition = new Vector2(0, -248);
+                view._languages.sizeDelta = new Vector2(744, 124);
             }
 
-            UiFactory.CreateButton(card, "Done", new Vector2(0, languages ? -430 : -360), new Vector2(760, 140), () => view.CloseRequested?.Invoke(),
+            UiFactory.CreateButton(card, "Done", new Vector2(0, languages ? -420 : -350), new Vector2(744, 160), () => view.CloseRequested?.Invoke(),
                 ButtonStyle.Primary, theme.iconCheck);
 
             if (!string.IsNullOrEmpty(theme.credits))
             {
-                var credits = UiFactory.CreateText(card, theme.credits, 30, new Vector2(0, languages ? -572 : -530), new Vector2(800, languages ? 86 : 110));
+                var credits = UiFactory.CreateText(card, theme.credits, 30, new Vector2(0, languages ? -574 : -532), new Vector2(800, languages ? 86 : 110));
                 credits.color = theme.muted;
             }
 
@@ -90,12 +96,23 @@ namespace Template.UI
                 Destroy(child.gameObject);
             }
 
-            float width = _languages.sizeDelta.x / Languages.Length;
+            var theme = UiTheme.Current;
+            const float gap = 18f;
+            float width = (_languages.sizeDelta.x - gap * (Languages.Length - 1)) / Languages.Length;
             for (int i = 0; i < Languages.Length; i++)
             {
                 string code = Languages[i].code;
-                UiFactory.CreateButton(_languages, Languages[i].name, new Vector2((i - (Languages.Length - 1) * 0.5f) * width, 0), new Vector2(width - 20, 96),
-                    () => LanguageChanged?.Invoke(code), code == settings.language ? ButtonStyle.Primary : ButtonStyle.Secondary);
+                bool current = code == settings.language;
+                var button = UiFactory.CreateButton(_languages, Languages[i].name,
+                    new Vector2((i - (Languages.Length - 1) * 0.5f) * (width + gap), 0), new Vector2(width, 124),
+                    () => LanguageChanged?.Invoke(code), current ? ButtonStyle.Primary : ButtonStyle.Secondary);
+                if (current && theme.iconCheck != null)
+                {
+                    // A mark as well, so colour is not the only sign. Inset so it stays within the gap to the next button.
+                    var badge = UiFactory.CreateRounded(button.transform, Vector2.zero, new Vector2(56, 56), theme.highlight, 28);
+                    UiFactory.Place(badge, Vector2.one, new Vector2(-10, -10));
+                    UiFactory.CreateImage(badge.transform, theme.iconCheck, Vector2.zero, new Vector2(34, 34), Color.white);
+                }
             }
         }
 

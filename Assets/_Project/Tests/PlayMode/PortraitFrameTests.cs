@@ -37,7 +37,7 @@ namespace Template.Runtime.Tests
             yield return null;
             yield return null;
 
-            var (x, width) = PortraitColumn.For(Screen.width, Screen.height);
+            var (x, width) = UiTheme.Current.IsPortrait ? PortraitColumn.For(Screen.width, Screen.height) : (0, Screen.width);
             TestContext.WriteLine($"screen {Screen.width}x{Screen.height}, column x={x} width={width}");
             Assert.That(camera.pixelRect.x, Is.EqualTo(x).Within(1f), "camera left edge");
             Assert.That(camera.pixelRect.width, Is.EqualTo(width).Within(1f), "camera width");
@@ -47,8 +47,9 @@ namespace Template.Runtime.Tests
             Assert.That(corners[0].x, Is.GreaterThanOrEqualTo(x - 1f), "safe area left edge");
             Assert.That(corners[2].x, Is.LessThanOrEqualTo(x + width + 1f), "safe area right edge");
 
-            float expected = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(width / 1080f, 2f), Mathf.Log(Screen.height / 1920f, 2f), 0.5f));
-            Assert.That(canvas.scaleFactor, Is.EqualTo(expected).Within(1e-3f), "canvas scale from the column");
+            var reference = UiTheme.Current.reference;
+            float expected = Mathf.Min(width / reference.x, Screen.height / reference.y);
+            Assert.That(canvas.scaleFactor, Is.EqualTo(expected).Within(1e-3f), "whole reference resolution fits in the column");
 
             // Bars sit on a canvas above the fade (1000) and every popup, so a full-screen dim can't tint them.
             Assert.That(frame.GetComponent<Canvas>().sortingOrder, Is.GreaterThan(1000), "bars above all UI");
