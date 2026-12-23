@@ -309,7 +309,7 @@ namespace NightCourier.PlayModeTests
             }
 
             Assert.IsTrue(controller.IsOver, $"riding straight should crash; HP {ride.Hp} after {ride.Time:0.0} s");
-            yield return new WaitForSecondsRealtime(1.2f); // slow motion, then the results
+            yield return new WaitForSecondsRealtime(1.6f); // slow motion, the results, their stamp
             Capture("5-results-vi");
             settingsService.Current.language = language;
             var save = Services.Get<SaveService>().Data;

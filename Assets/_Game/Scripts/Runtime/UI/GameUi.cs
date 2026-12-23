@@ -122,10 +122,14 @@ namespace NightCourier.UI
             return label;
         }
 
-        /// <summary>The street behind Home and its popups, centred and never stretched.</summary>
-        public static Image Background(Transform parent) =>
-            Sprite(parent, "bg_home_street", Middle, Vector2.zero,
-                new Vector2(1440f, 2400f) * Mathf.Max(1f, 0.45f * Screen.height / Screen.width)); // phones taller than 20:9
+        /// <summary>The street behind Home and its popups: centred, never stretched, larger on screens past 20:9 or 3:4.</summary>
+        public static Image Background(Transform parent)
+        {
+            var screen = PortraitFrame.Column.size;
+            float tall = 0.45f * screen.y / screen.x;
+            float wide = screen.x / Mathf.Min(screen.y, Screen.safeArea.height) / 0.75f;
+            return Sprite(parent, "bg_home_street", Middle, Vector2.zero, new Vector2(1440f, 2400f) * Mathf.Max(1f, tall, wide));
+        }
 
         /// <summary>A popup's title on its plate with the hazard stripe under it, <paramref name="y"/> from the top.</summary>
         public static void Header(Transform column, string title, float y)

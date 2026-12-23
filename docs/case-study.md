@@ -52,9 +52,9 @@ phone, which I have not measured yet.
 pessimistic player. The tests ride it through the first two minutes of twelve seeded shifts: seven for pacing,
 five against a bike that only rides straight. What that found:
 
-- **The starting weapon was too weak.** With the planned 14 dps over 3 units, the bot made 8 kills in 80 s and never
+- **The starting weapon was too weak.** At 14 dps over 3 units the bot made 8 kills in 80 s and never
   levelled up: an approaching scout crossed the beam before it burned down. 24 dps over 3.5 units fixed it.
-- **Pacing is a median, not a seed.** The plan wants the first level-up around 20 s. One seed's spawn layout moves
+- **Pacing is a median, not a seed.** The first level-up should come after about 20 s. One seed's spawn layout moves
   that by tens of seconds, so the guard is the median over seven seeds (now 24.5 s) and the median level at 2:00.
 - **Same seed, different ride.** A seed reached level 5 in `dotnet test` and level 3 in Unity's EditMode runner:
   float maths differs between .NET and Mono, and two minutes of simulation amplify it. Rides are deterministic
