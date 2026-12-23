@@ -28,7 +28,7 @@ namespace Template.Infra
         private void OnDisable() => InputSystem.onEvent -= OnInputEvent;
 
         // Polling Keyboard.current.escapeKey.wasPressedThisFrame missed most first presses after launch on Android
-        // (the key event reached the app but no press was seen; QA 2026-10-19, T-1). Read the press from the event
+        // (the key event reached the app but no press was seen). Read the press from the event
         // itself instead: listeners run before the event is applied, so "not pressed yet" is the key's current state.
         private void OnInputEvent(UnityEngine.InputSystem.LowLevel.InputEventPtr eventPtr, InputDevice device)
         {

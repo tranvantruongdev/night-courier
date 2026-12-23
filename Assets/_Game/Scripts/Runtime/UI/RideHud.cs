@@ -382,7 +382,7 @@ namespace NightCourier.UI
         public void Tick(float dt)
         {
             _bossAge += dt;
-            _radioLeft = Mathf.Max(0f, _radioLeft - dt);
+            _radioLeft = Mathf.Max(0f, _radioLeft - dt * _hudFade.alpha); // waits while a panel hides the HUD
             float arrived = JuiceFx.ReduceMotion ? 1f : Mathf.Clamp01((_radioFor - _radioLeft) / 0.16f);
             _radioGroup.alpha = arrived * Mathf.Clamp01(_radioLeft / 0.6f); // full until the last 0.6 s
             _radioRect.anchoredPosition = new Vector2(0f, (_boss.activeSelf ? RadioUnderBossY : RadioY) + 24f * (1f - arrived));

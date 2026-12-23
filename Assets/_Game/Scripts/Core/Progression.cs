@@ -59,7 +59,7 @@ namespace NightCourier.Core
         }
     }
 
-    /// <summary>The plan's pairs: weapon at level 5 + this passive → its evolution.</summary>
+    /// <summary>Weapon at level 5 + this passive → its evolution.</summary>
     public static class Evolutions
     {
         public const float DamageScale = 2f;

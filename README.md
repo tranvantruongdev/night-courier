@@ -4,11 +4,11 @@
 Neon Ward glitched, and now the Swarm chases anything that stops moving. Kai, a night-shift courier on a
 fixed-gear bike, has to ride until dawn.
 
-> **Status (Oct 2026): feature-complete, release pending.** A full 10-minute shift plays in Unity 6.3 LTS on two
+> **Status (Dec 2026): feature-complete, release pending.** A full 10-minute shift plays in Unity 6.3 LTS on two
 > maps (Market Street, Harbor Ring), each ending in a boss whose defeat wins the shift: six weapons and six
 > passives with four evolutions, level-up cards, elites to draft behind, Splitter and Zapper drones and scripted
 > events. Between shifts, coins buy upgrades and bikes in the Garage, and a Codex fills in as you find things.
-> English, Vietnamese and Japanese. 111 EditMode tests and 78 dotnet tests pass, and a PlayMode smoke test plays
+> English, Vietnamese and Japanese. The 78 ride-rule tests and 51 template tests pass with `dotnet test`, and a PlayMode smoke test plays
 > the real game on autopilot (garage, ride, level-up, crash, results, a 300-drone stress ride and the boss);
 > the screenshots below come from it. CI builds a signed Android APK/AAB and a Windows zip; no public build yet.
 
@@ -40,16 +40,23 @@ previous art. The 19-second
 - Scouts are fast and weak, haulers slow and heavy; from 1:30 splitters burst into two scouts, and from 2:00
   zappers hang back and fire slow magenta orbs. A hit costs HP and gives 0.5 s of invulnerability.
 - Weapons fire on their own: the **Headlight** burns drones in a cone ahead, **Spoke Cards** orbit the bike,
-  the **Bell** knocks back everything around, the **Chain Whip** lashes the side you turn toward, and
-  **Tyre Spikes** leave a burning trail that lasts longer the faster you ride, and the **Pannier Drone** fires
-  homing shots. Drones drop parcels; collect XP to level up and pick 1 of 3
-  cards (items you own come up more often).
-- **Drafting:** from 1:00, an elite cruises across your path every minute. Tuck in right behind it for 1.5 s
-  and you get +30% speed for 2 s.
+  the **Bell** knocks back everything around, the **Chain Whip** lashes the side you turn toward,
+  **Tyre Spikes** drop behind you and last longer the faster you ride, and the **Pannier Drone** fires homing
+  shots. Drones drop parcels; collect XP to level up and pick 1 of 3 cards (items you own come up more often).
+- **Drafting:** every minute from 1:00, an elite appears ahead of you and rides your way, a little slower. Tuck in
+  right behind it for 1.5 s and you get +30% speed for 2 s.
 - **Bosses at 10:00:** the Dispatcher on Market Street fans out orbs; the Freight Hauler on Harbor Ring charges
   in straight lines, and its slipstream drafts like an elite's. Beat Market Street to open Harbor Ring.
 - **Garage:** coins from each shift buy upgrades and two more bikes (Racer: faster, Cargo: tougher); tap a bike to
   see its speed, HP and turning before you buy it.
+
+## Run it
+
+1. Install Unity 6000.3.25f1 from Unity Hub. Git must be installed too: Unity fetches UniTask from GitHub.
+2. Open the folder, then `Assets/_Project/Scenes/Boot.unity`, set the Game view to 9:16 and press Play.
+
+The `dotnet test` commands below need only the .NET 10 SDK, not Unity.
+[CI runs them on every push to main](https://github.com/tranvantruongdev/night-courier/actions/workflows/core-tests.yml).
 
 ## How it's built
 
@@ -68,22 +75,22 @@ Assets/_Project/                shared template: boot flow, saves, audio, haptic
   scan with forced hash collisions.
 - **0 B of garbage per step**, checked by a dotnet test at 100, 300 and 500 drones with the weapons firing and
   level-ups taken. Desktop: about 0.15, 0.7
-  and 1.5 ms per 1/120 s simulation step. Phone numbers come from the Unity Profiler (dev builds have Stress
-  100/300/500 buttons).
+  and 1.5 ms per 1/120 s simulation step. Not measured on a phone yet; dev builds have Stress
+  100/300/500 buttons for that.
 - **Drawing:** two pooled SpriteRenderers per alive drone (hull and shadow; above 150 drones only the big ones keep a shadow), positioned in a single loop; no `Update()` per drone.
 - **Deterministic:** same seed and same inputs give the same ride (within one runtime: dotnet and Unity's Mono
   round floating-point maths differently, so a seed plays out differently between them). An autopilot (steer toward the emptiest
   of 16 directions) outlives a straight ride on every tested seed, which keeps the swarm beatable.
 
 ```bash
-dotnet test Tools/GameTests/NightCourier.Core.Tests.csproj   # ride rules and swarm budget, ~10 s
+dotnet test Tools/GameTests/NightCourier.Core.Tests.csproj   # ride rules and swarm budget, ~20 s
 dotnet test Tools/CoreTests/Template.Core.Tests.csproj       # template core
 ```
 
 In Unity (headless, Windows):
 
 ```bash
-powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1                                    # 111 EditMode tests
+powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1                                    # 125 EditMode tests
 powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1 -TestPlatform PlayMode -Graphics   # smoke test + screenshots in Logs/screenshots
 ```
 

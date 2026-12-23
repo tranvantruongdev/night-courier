@@ -115,7 +115,7 @@ namespace NightCourier.Core
         public float draftBoost = 0.3f;
         public float draftBoostSeconds = 2f;
 
-        // Spawning: a steady ramp for now; the wave director replaces it.
+        // Spawning: drones appear spawnDistance away; one left more than despawnDistance behind reappears ahead.
         public float spawnDistance = 13f;
         public float despawnDistance = 22f;
         /// <summary>Drones kept alive over the 10-minute shift; a busy start so the first level-up comes early.</summary>

@@ -1,9 +1,9 @@
 # itch.io page — copy and paste
 
-Create it at itch.io → **Upload new project**. Keep it a **draft** until `v1.0.0`: the first switch to
-Public puts the page on itch.io's Most Recent list, and that happens only once.
+Create it at itch.io → **Upload new project**.
 
-Not filled in yet. Still open: the AI generation disclosure and going Public (the owner's call).
+AI disclosure on the page: the code was written with AI assistance (Claude Code) and the art is original SVG made
+with AI help.
 
 | Field | Value |
 |---|---|

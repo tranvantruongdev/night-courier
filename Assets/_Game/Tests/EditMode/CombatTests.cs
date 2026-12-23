@@ -396,7 +396,7 @@ namespace NightCourier.Core.Tests
         }
 
         /// <summary>
-        /// Pacing guard. The plan wants the first level-up around 20 s for a player; one seed's spawn layout
+        /// Pacing guard. The first level-up should come around 20 s for a player; one seed's spawn layout
         /// swings this bot (which never aims) by tens of seconds, so the guard is the median over seven seeds.
         /// Medians also because a seed's ride differs between dotnet and Unity's Mono (their float maths differ,
         /// and 120 s of simulation amplifies it): rides are deterministic within one runtime, not across them.

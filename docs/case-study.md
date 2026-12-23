@@ -15,9 +15,10 @@ Speed then feeds everything:
 
 - **Damage** × (1 + speed / top speed × 0.5), applied to every weapon hit.
 - **Dodge**: above 70% of top speed, half the contact hits miss. The gauge turns gold so you can see it.
-- **Drafting**: an elite crosses your path every minute. Ride within 1.2 u behind it for 1.5 s and you get +30%
-  speed for 2 s. Map 2's boss, the Freight Hauler, charges in straight lines; its slipstream during a charge drafts
-  the same way, so the safest place in that fight is right behind the thing trying to hit you.
+- **Drafting**: every minute an elite appears ahead and rides your way, a little slower. Stay within 1.2 u behind it
+  for 1.5 s and you get +30% speed for 2 s. Map 2's boss, the Freight Hauler, charges in straight lines; its
+  slipstream during a charge drafts the same way, so the safest place in that fight is right behind the thing
+  trying to hit you.
 - **Better Brakes** keeps the bonus while braking, the one passive that lets you break the rule.
 
 A test caught a real bug here: the Freight Hauler was re-aimed at the bike mid-charge, which turned it round and
@@ -42,13 +43,14 @@ and a query looks at a few cells instead of every drone.
   while a boss is alive.
 
 Desktop baseline (dotnet, one 1/120 s step, across runs): 0.05–0.15 ms at 100 drones, 0.2–0.7 ms at 300 and
-0.4–1.6 ms at 500. The spread between runs is large, so these are a floor check, not the target. The target is the
-phone (see the numbers below).
+0.4–1.6 ms at 500. The spread between runs is large, so these are a floor check, not the target. The target is a
+phone, which I have not measured yet.
 
 ## 3. Tuning with a bot, and what it found
 
 `RideBot` steers toward the emptiest of 16 directions and picks up parcels on the way. It never aims, so it is a
-pessimistic player. Tests ride it through hundreds of seeded shifts:
+pessimistic player. The tests ride it through the first two minutes of twelve seeded shifts: seven for pacing,
+five against a bike that only rides straight. What that found:
 
 - **The starting weapon was too weak.** With the planned 14 dps over 3 units, the bot made 8 kills in 80 s and never
   levelled up: an approaching scout crossed the beam before it burned down. 24 dps over 3.5 units fixed it.
@@ -73,8 +75,8 @@ pessimistic player. Tests ride it through hundreds of seeded shifts:
 
 | | |
 |---|---|
-| Tests | 78 core (dotnet) · 111 EditMode (Unity 6000.3.25f1) · PlayMode smoke test |
+| Tests | 78 game + 51 template (dotnet) · 125 EditMode (Unity 6000.3.25f1) · PlayMode smoke test |
 | Garbage per simulation step | 0 B at 100 / 300 / 500 drones (dotnet test) |
-| Frame time on a phone | *to measure: dev build → Stress 100 / 300 / 500 → Unity Profiler* |
+| Frame time on a phone | Not measured yet |
 | Android build | signed IL2CPP ARM64 APK; the CI artifact (zipped) is ~38 MB |
 | Content | 2 maps, 2 bosses, 6 weapons, 6 passives, 4 evolutions, 3 bikes, 3 languages |
