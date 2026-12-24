@@ -2,7 +2,7 @@
 
 A Survivor.io-style night ride, built solo in Unity 6.3 from my own
 [mobile template](https://github.com/tranvantruongdev/unity-mobile-template). The twist: the bike never stops, and
-speed is your damage, your dodge and, behind an elite drone, your escape. This page covers the three parts I care
+speed is both your damage and your dodge. This page covers the three parts I care
 most about, then the smaller things and the numbers.
 
 ## 1. Momentum as the core twist
@@ -19,7 +19,7 @@ Speed then feeds everything:
   for 1.5 s and you get +30% speed for 2 s. Map 2's boss, the Freight Hauler, charges in straight lines; its
   slipstream during a charge drafts the same way, so the safest place in that fight is right behind the thing
   trying to hit you.
-- **Better Brakes** keeps the bonus while braking, the one passive that lets you break the rule.
+- **Better Brakes** is the one passive that keeps the speed bonus while you brake.
 
 A test caught a real bug here: the Freight Hauler was re-aimed at the bike mid-charge, which turned it round and
 removed the slipstream the whole fight is built on. A charge now holds its line to the end.
