@@ -75,7 +75,7 @@ five against a bike that only rides straight. What that found:
 
 | | |
 |---|---|
-| Tests | 78 game + 51 template (dotnet) · 122 EditMode (Unity 6000.3.25f1) · PlayMode smoke test |
+| Tests | 79 game + 51 template (dotnet) · 122 EditMode (Unity 6000.3.25f1) · PlayMode smoke test |
 | Garbage per simulation step | 0 B at 100 / 300 / 500 drones (dotnet test) |
 | Frame time on a phone | Not measured yet |
 | Android build | signed IL2CPP ARM64 APK; the CI artifact (zipped) is ~38 MB |

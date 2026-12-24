@@ -8,7 +8,7 @@ fixed-gear bike, has to ride until dawn.
 > maps (Market Street, Harbor Ring), each ending in a boss whose defeat wins the shift: six weapons and six
 > passives with four evolutions, level-up cards, elites to draft behind, Splitter and Zapper drones and scripted
 > events. Between shifts, coins buy upgrades and bikes in the Garage, and a Codex fills in as you find things.
-> English, Vietnamese and Japanese. The 78 ride-rule tests and 51 template tests pass with `dotnet test`, and a PlayMode smoke test plays
+> English, Vietnamese and Japanese. The 79 ride-rule tests and 51 template tests pass with `dotnet test`, and a PlayMode smoke test plays
 > the real game on autopilot (garage, ride, level-up, crash, results, a 300-drone stress ride and the boss);
 > the screenshots below come from it. CI builds a signed Android APK/AAB and a Windows zip; no public build yet.
 
