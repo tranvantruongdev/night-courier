@@ -74,6 +74,42 @@ namespace Template.EditorTools.Setup
             PlayerSettings.defaultScreenHeight = 960;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = false;
+
+            ApplyIcons();
+        }
+
+        /// <summary>The app icon: one picture for every platform, two layers for Android's adaptive icon.</summary>
+        private static void ApplyIcons()
+        {
+            Texture2D icon = LoadIcon("icon"), background = LoadIcon("icon_bg"), foreground = LoadIcon("icon_fg");
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+
+            // Empty when the Android module is not installed (the Windows build on CI).
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+            {
+                PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                foreach (PlatformIcon slot in icons)
+                {
+                    if (slot.minLayerCount == 2)
+                    {
+                        slot.SetTextures(background, foreground);
+                    }
+                }
+
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Texture2D LoadIcon(string name)
+        {
+            string path = $"Assets/_Game/AppIcon/{name}.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.GUI; // keeps the size and the transparent edge
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         public static void CreateScenes()
