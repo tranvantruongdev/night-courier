@@ -12,18 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 975024e4a2d43df4d8c38179602c1208, type: 3}
   m_Name: UiTheme
   m_EditorClassIdentifier: Template.Runtime::Template.UI.UiTheme
-  paper: {r: 0.94902, g: 0.921569, b: 0.862745, a: 1}
-  paperEdge: {r: 0.72549, g: 0.682353, b: 0.584314, a: 1}
-  ink: {r: 0.0784314, g: 0.0941176, b: 0.168627, a: 1}
-  muted: {r: 0.290196, g: 0.305882, b: 0.4, a: 1}
-  accent: {r: 1, g: 0.823529, b: 0.243137, a: 1}
-  accentEdge: {r: 0.658824, g: 0.454902, b: 0.0392157, a: 1}
-  highlight: {r: 0.0784314, g: 0.0941176, b: 0.168627, a: 1}
-  overlay: {r: 0.0235294, g: 0.0352941, b: 0.0941176, a: 0.987}
-  textOnDark: {r: 0.917647, g: 0.964706, b: 1, a: 1}
+  body: {fileID: 11400000, guid: afef644c89a10f446bbbe91d0bd8dd17, type: 2}
+  display: {fileID: 11400000, guid: afef644c89a10f446bbbe91d0bd8dd17, type: 2}
+  story: {fileID: 0}
+  displayShadow: {fileID: 2100000, guid: f017aca4aeab9b9468ff10c53fccf60e, type: 2}
+  bodyOutline: {fileID: 0}
+  paper: {r: 0.9490196, g: 0.92156863, b: 0.8627451, a: 1}
+  paperEdge: {r: 0.7254902, g: 0.68235296, b: 0.58431375, a: 1}
+  ink: {r: 0.078431375, g: 0.09411765, b: 0.16862746, a: 1}
+  muted: {r: 0.2901961, g: 0.30588236, b: 0.4, a: 1}
+  accent: {r: 1, g: 0.8235294, b: 0.24313726, a: 1}
+  accentEdge: {r: 0.65882355, g: 0.45490196, b: 0.039215688, a: 1}
+  highlight: {r: 0.078431375, g: 0.09411765, b: 0.16862746, a: 1}
+  overlay: {r: 0.023529412, g: 0.03529412, b: 0.09411765, a: 0.987}
+  textOnDark: {r: 0.91764706, g: 0.9647059, b: 1, a: 1}
   chipRadius: 12
   buttonRadius: 20
   cardRadius: 32
+  instant: 0.08
+  fast: 0.18
+  normal: 0.35
+  pressScale: 0.95
   iconPause: {fileID: 21300000, guid: 7f50e5262c749c388f5d2a03156ed76a, type: 3}
   iconPlay: {fileID: 21300000, guid: 173d10963d50f8708ff89cbd3c9df1ad, type: 3}
   iconHome: {fileID: 21300000, guid: 90a04336e3a40d96e81e5524d1727513, type: 3}
@@ -31,17 +40,24 @@ MonoBehaviour:
   iconSettings: {fileID: 21300000, guid: 91b6e2a49406da46ab6f4a7087d150c9, type: 3}
   iconClose: {fileID: 21300000, guid: cb7b25377d9376bf097be0ebea4d07ee, type: 3}
   iconSoundOn: {fileID: 21300000, guid: e94fa01cdd5d6a9a45ea5f1875e52a76, type: 3}
+  iconSoundOff: {fileID: 0}
   iconMusicOn: {fileID: 21300000, guid: f4c18968ec504f8831cb15ed4b15d3bd, type: 3}
+  iconMusicOff: {fileID: 0}
   iconVibration: {fileID: 21300000, guid: 081b2272ed45bd953a0b48a5f4d4703d, type: 3}
   iconMotion: {fileID: 21300000, guid: 1a8c3e34bf824ba43c878f07b4ada733, type: 3}
+  iconTrophy: {fileID: 0}
   iconStar: {fileID: 21300000, guid: d4faea810a987a210a7016ff9fdcea41, type: 3}
   iconCheck: {fileID: 21300000, guid: 3d748eee1ebfb8284553ba654b5ea2d9, type: 3}
   card: {fileID: 21300000, guid: 9a91189cd7e68307af7a585483df31f5, type: 3}
+  cardTiled: 0
   cardShadow: {fileID: 21300000, guid: 9e16ede2f06802e35088701fba5ee235, type: 3}
   cardShadowOutset: 32
   cardShadowDrop: 16
   buttonPrimary: {fileID: 21300000, guid: e5a34851d7b5bbee77903a80ba43340a, type: 3}
   buttonSecondary: {fileID: 21300000, guid: 8414e0302dee667f1849af2eec86182e, type: 3}
+  buttonHighlight: {fileID: 0}
+  buttonDisabled: {fileID: 0}
+  roundPrimary: {fileID: 0}
   roundSecondary: {fileID: 21300000, guid: 33dd7f7a3317786e77e22d9ead609b74, type: 3}
   sliderTrack: {fileID: 21300000, guid: 169c84a868781163e322695f26dbbdbb, type: 3}
   sliderFill: {fileID: 21300000, guid: 7f392ccce9551ef5e69ba92c3ffb1eca, type: 3}
@@ -49,8 +65,11 @@ MonoBehaviour:
   switchOn: {fileID: 21300000, guid: 8f44f1777393673942d9a4d3e6ae27dc, type: 3}
   switchOff: {fileID: 21300000, guid: 786946507d6b8b5849835aa9684636dd, type: 3}
   switchKnob: {fileID: 21300000, guid: 4473a12af7b8dadacfbdac62fb18ef1e, type: 3}
+  overlayImage: {fileID: 0}
   buttonBorderScale: 1
   cardBorderScale: 1
   contentLift: 8
-  primaryInk: {r: 0.133333, g: 0.0980392, b: 0.0117647, a: 1}
-  secondaryInk: {r: 0.917647, g: 0.964706, b: 1, a: 1}
+  primaryInk: {r: 0.13333334, g: 0.09803922, b: 0.011764706, a: 1}
+  secondaryInk: {r: 0.91764706, g: 0.9647059, b: 1, a: 1}
+  reference: {x: 1080, y: 1920}
+  credits: 
