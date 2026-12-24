@@ -18,8 +18,7 @@ fixed-gear bike, has to ride until dawn.
   <img src="docs/screenshots/level-up.png" width="270" alt="Level up: three cards, Headlight level 1 to 2, Gear Ratio new, Bell new">
 </p>
 
-*The GIF and screenshots are recorded by PlayMode tests (`TrailerCapture`, `SmokeTests`) and still show the
-previous art. The 19-second
+*The GIF and screenshots are recorded by PlayMode tests (`TrailerCapture`, `SmokeTests`). The 19-second
 [trailer](docs/night-courier-trailer.mp4) comes from the same capture (`Tools/make-trailer.ps1`).*
 **Case study:** [momentum as the twist, 300 drones without physics, tuning with a bot](docs/case-study.md).
 
