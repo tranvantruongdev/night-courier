@@ -18,7 +18,7 @@ with AI help.
 | Genre | Action |
 | Tags | `roguelite`, `bullet-heaven`, `survivors-like`, `auto-shooter`, `top-down`, `cycling`, `neon`, `unity` (no platform tags: itch.io asks to leave those to the platform ticks) |
 | Platforms (tick) | Windows, Android (butler sets them from the channel names) |
-| Cover image | `docs/itch-cover.png`: `docs/screenshots/riding.png` scaled to 630 wide and cropped to 630 × 500 |
+| Cover image | `docs/itch-cover.png` still shows the previous art: remake it before upload from `docs/screenshots/riding.png` (scaled to 630 wide, cropped to 630 × 500) |
 | Screenshots | `docs/night-courier.gif`, `docs/screenshots/riding.png`, `level-up.png` |
 | Gameplay video / GIF | `docs/night-courier-trailer.mp4` (19 s) or `docs/night-courier.gif` |
 
@@ -27,14 +27,14 @@ with AI help.
 > **At midnight the delivery drones of Neon Ward glitched, and now the Swarm chases anything that stops moving.**
 > Kai rides a fixed-gear bike. Kai has to ride until dawn.
 >
-> Steer, and everything else is automatic: your weapons fire on their own, and every level-up offers three
+> Steer; your weapons fire on their own, and every level-up offers three
 > cards. The twist is momentum. The bike never stops, speed raises your damage and lets you dodge, and tight
 > turns or braking cost speed you have to win back.
 >
 > - 10-minute shifts on two maps, each ending in a boss. Beat Market Street to open Harbor Ring.
-> - Six weapons, six bike parts and four evolutions. Tuck in behind an elite drone to draft for a speed burst.
+> - Six weapons, six passives and four evolutions. Tuck in behind an elite drone to draft for a speed burst.
 > - Coins buy upgrades and two more bikes in the Garage; the Codex fills in as you go.
-> - Up to 300 drones on screen. English, Vietnamese and Japanese.
+> - Swarms of 300 drones. English, Vietnamese and Japanese.
 > - Plays offline. No ads, no sign-in, and Unity's analytics services are switched off.
 >
 > **Controls:** drag anywhere to steer (phone) · WASD or arrow keys (Windows) · Back/Esc pauses.

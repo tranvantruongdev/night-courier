@@ -8,14 +8,14 @@ fixed-gear bike, has to ride until dawn.
 > maps (Market Street, Harbor Ring), each ending in a boss whose defeat wins the shift: six weapons and six
 > passives with four evolutions, level-up cards, elites to draft behind, Splitter and Zapper drones and scripted
 > events. Between shifts, coins buy upgrades and bikes in the Garage, and a Codex fills in as you find things.
-> English, Vietnamese and Japanese. The 79 ride-rule tests and 51 template tests pass with `dotnet test`, and a PlayMode smoke test plays
+> English, Vietnamese and Japanese. The 79 game tests and 51 template tests pass with `dotnet test`, and a PlayMode smoke test plays
 > the real game on autopilot (garage, ride, level-up, crash, results, a 300-drone stress ride and the boss);
 > the screenshots below come from it. CI builds a signed Android APK/AAB and a Windows zip; no public build yet.
 
 <p>
   <img src="docs/night-courier.gif" width="270" alt="A full build shredding the swarm on Harbor Ring behind a white elite, then the yellow Freight Hauler charging">
   <img src="docs/screenshots/riding.png" width="270" alt="Market Street at night: the bike's headlight on a big white elite drone ahead, an orange splitter and a magenta orb nearby">
-  <img src="docs/screenshots/level-up.png" width="270" alt="Level up: three cards, Headlight level 1 to 2, Gear Ratio new, Bell new">
+  <img src="docs/screenshots/level-up.png" width="270" alt="Level up: three cards, High Beam evolution, Gear Ratio level 1 to 2, Energy Gel new">
 </p>
 
 *The GIF and screenshots are recorded by PlayMode tests (`TrailerCapture`, `SmokeTests`). The 19-second
@@ -45,7 +45,7 @@ fixed-gear bike, has to ride until dawn.
 - **Drafting:** every minute from 1:00, an elite appears ahead of you and rides your way, a little slower. Tuck in
   right behind it for 1.5 s and you get +30% speed for 2 s.
 - **Bosses at 10:00:** the Dispatcher on Market Street fans out orbs; the Freight Hauler on Harbor Ring charges
-  in straight lines, and its slipstream drafts like an elite's. Beat Market Street to open Harbor Ring.
+  in straight lines. Beat Market Street to open Harbor Ring.
 - **Garage:** coins from each shift buy upgrades and two more bikes (Racer: faster, Cargo: tougher); tap a bike to
   see its speed, HP and turning before you buy it.
 
@@ -70,16 +70,15 @@ Assets/_Project/                shared template: boot flow, saves, audio, haptic
 
 - **No physics engine for enemies.** Drones live in parallel arrays (positions, HP, kind) and move in one
   loop. Separation goes through a **spatial grid**: 2-unit cells hashed into a fixed table and
-  counting-sorted, so a rebuild is O(n) with no allocation. A test checks every query against a brute-force
-  scan with forced hash collisions.
-- **0 B of garbage per step**, checked by a dotnet test at 100, 300 and 500 drones with the weapons firing and
-  level-ups taken. Desktop: about 0.15, 0.7
+  counting-sorted, so a rebuild is O(n) with no allocation. A test checks 200 random queries against a
+  brute-force scan with forced hash collisions.
+- **0 B of garbage per step**, checked by a dotnet test at 100, 300 and 500 drones. Desktop: about 0.15, 0.7
   and 1.5 ms per 1/120 s simulation step. Not measured on a phone yet; dev builds have Stress
   100/300/500 buttons for that.
 - **Drawing:** two pooled SpriteRenderers per alive drone (hull and shadow; above 150 drones only the big ones keep a shadow), positioned in a single loop; no `Update()` per drone.
 - **Deterministic:** same seed and same inputs give the same ride (within one runtime: dotnet and Unity's Mono
   round floating-point maths differently, so a seed plays out differently between them). An autopilot (steer toward the emptiest
-  of 16 directions) outlives a straight ride on every tested seed, which keeps the swarm beatable.
+  of 16 directions) outlives a straight ride on every tested seed.
 
 ```bash
 dotnet test Tools/GameTests/NightCourier.Core.Tests.csproj   # ride rules and swarm budget, ~20 s
@@ -89,7 +88,7 @@ dotnet test Tools/CoreTests/Template.Core.Tests.csproj       # template core
 In Unity (headless, Windows):
 
 ```bash
-powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1                                    # 122 EditMode tests
+powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1                                    # 121 EditMode tests
 powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1 -TestPlatform PlayMode -Graphics   # smoke test + screenshots in Logs/screenshots
 ```
 
