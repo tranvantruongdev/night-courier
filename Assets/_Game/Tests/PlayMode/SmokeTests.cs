@@ -153,6 +153,14 @@ namespace NightCourier.PlayModeTests
                 yield return Services.Get<GameFlow>().GoToAsync(AppState.Title).ToCoroutine();
                 yield return new WaitForSeconds(0.6f);
                 Capture("1-title-" + code);
+                foreach (var (open, name) in new[] { ("Button Garage", "1b-garage"), ("Button Ride", "1d-maps"), ("Button Controls", "1e-controls"), ("Button Codex", "1c-codex") })
+                {
+                    ClickButton(open);
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    Capture(name + "-" + code);
+                    PressBack();
+                    yield return new WaitForSecondsRealtime(0.2f);
+                }
             }
 
             settingsService.Current.language = language;
@@ -396,6 +404,11 @@ namespace NightCourier.PlayModeTests
             yield return Services.Get<GameFlow>().GoToAsync(AppState.Game).ToCoroutine();
             yield return new WaitForSeconds(0.5f);
             Capture("8-left-handed");
+            var jaController = Object.FindAnyObjectByType<RideController>();
+            Call(jaController, "Pause");
+            yield return new WaitForSecondsRealtime(0.5f);
+            Capture("3-pause-ja");
+            Call(jaController, "Resume");
             var jaRide = Object.FindAnyObjectByType<RideController>().Ride;
             jaRide.Parcels.Add(jaRide.Bike.Position.X, jaRide.Bike.Position.Y, jaRide.XpNeeded);
             float waitedForJaCards = 0f;
