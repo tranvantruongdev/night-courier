@@ -102,6 +102,10 @@ namespace NightCourier.Core
         public float freightChargeEvery = 4.5f;
         public float freightChargeSpeed = 9f;
         public float freightChargeSeconds = 1.2f;
+        // A charge outruns the bike, so the Hauler's slipstream is longer than an elite's and pays off within it:
+        // 6 u is what a charge gains on a cruising bike, 0.6 s is half a charge (time to swing in behind it).
+        public float freightDraftRange = 6f;
+        public float freightDraftSeconds = 0.6f;
         public int eliteGroupCount = 3;
 
         // Elites and drafting: an elite every minute from 1:00; riding within draftRange behind one (and within

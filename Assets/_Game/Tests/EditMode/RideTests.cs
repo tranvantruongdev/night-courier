@@ -266,16 +266,15 @@ namespace NightCourier.Core.Tests
         }
 
         [Test]
-        public void DraftingBehindTheChargingFreightHaulerFiresTheBurst()
+        public void StayingBehindTheFreightHaulerThroughOneChargeFiresTheBurst()
         {
             var t = Quiet();
             t.headlightDps = 0f;
-            t.freightChargeSpeed = t.cruiseSpeed; // a charge that keeps pace, to sit in its slipstream
             var ride = new Ride(t, 1);
             int b = ride.Swarm.Spawn(EnemyKind.Freight, 0f, 2.5f, 1f, MathF.PI / 2f);
-            ride.Swarm.Timer[b] = 10f; // mid-charge, heading up like the bike
+            ride.Swarm.Timer[b] = t.freightChargeSeconds; // one real charge, heading up, the bike tucked in behind
 
-            var events = Run(ride, t.draftSeconds + 0.1f, r => Vector2.Zero);
+            var events = Run(ride, t.freightChargeSeconds, r => Up);
             Assert.That(events.Any(e => e.type == RideEventType.Drafted), Is.True);
         }
 

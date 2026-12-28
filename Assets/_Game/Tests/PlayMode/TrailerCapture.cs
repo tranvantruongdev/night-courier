@@ -137,7 +137,7 @@ namespace NightCourier.PlayModeTests
             UiFactory.CreateText(canvas.transform, "Night Courier", 120, new Vector2(0f, 160f), new Vector2(1000f, 200f),
                 TextAlignmentOptions.Center, UiFont.Display).color = new Color(0.24f, 0.95f, 1f);
             UiFactory.CreateText(canvas.transform, "You can't stop pedalling.", 56, new Vector2(0f, 20f), new Vector2(980f, 100f)).color = Color.white;
-            UiFactory.CreateText(canvas.transform, "Unity 6 · pure C# core · 300 drones on a spatial grid, 0 B garbage a frame", 34,
+            UiFactory.CreateText(canvas.transform, "Unity 6 · pure C# core · 300 drones on a spatial grid, <nobr>0 B garbage per sim step</nobr>", 34,
                 new Vector2(0f, -110f), new Vector2(980f, 110f)).color = new Color(1f, 1f, 1f, 0.7f);
             UiFactory.CreateText(canvas.transform, "github.com/tranvantruongdev/night-courier", 40, new Vector2(0f, -260f), new Vector2(1000f, 70f))
                 .color = new Color(1f, 0.82f, 0.24f);

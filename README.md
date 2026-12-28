@@ -45,7 +45,8 @@ fixed-gear bike, has to ride until dawn.
 - **Drafting:** every minute from 1:00, an elite appears ahead of you and rides your way, a little slower. Tuck in
   right behind it for 1.5 s and you get +30% speed for 2 s.
 - **Bosses at 10:00:** the Dispatcher on Market Street fans out orbs; the Freight Hauler on Harbor Ring charges
-  in straight lines. Beat Market Street to open Harbor Ring.
+  in straight lines, and its slipstream during a charge drafts from further back (6 u) and fills sooner (0.6 s).
+  Beat Market Street to open Harbor Ring.
 - **Garage:** coins from each shift buy upgrades and two more bikes (Racer: faster, Cargo: tougher); tap a bike to
   see its speed, HP and turning before you buy it.
 

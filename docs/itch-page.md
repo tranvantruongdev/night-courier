@@ -18,7 +18,7 @@ with AI help.
 | Genre | Action |
 | Tags | `roguelite`, `bullet-heaven`, `survivors-like`, `auto-shooter`, `top-down`, `cycling`, `neon`, `unity` (no platform tags: itch.io asks to leave those to the platform ticks) |
 | Platforms (tick) | Windows, Android (butler sets them from the channel names) |
-| Cover image | `docs/itch-cover.png` still shows the previous art: remake it before upload from `docs/screenshots/riding.png` (scaled to 630 wide, cropped to 630 × 500) |
+| Cover image | `docs/itch-cover.png`, from `docs/screenshots/riding.png` (scaled to 630 wide, cropped to 630 × 500) |
 | Screenshots | `docs/night-courier.gif`, `docs/screenshots/riding.png`, `level-up.png` |
 | Gameplay video / GIF | `docs/night-courier-trailer.mp4` (19 s) or `docs/night-courier.gif` |
 

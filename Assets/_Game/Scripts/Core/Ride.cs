@@ -71,6 +71,7 @@ namespace NightCourier.Core
         private float _bossSummon;
         private float _bossFan;
         private float _draftTime;
+        private float _draftNeeded = 1f; // seconds the slipstream ridden now takes to fill
         private float _boostLeft;
 
         public Ride(RideTuning tuning, ulong seed)
@@ -98,7 +99,7 @@ namespace NightCourier.Core
         public bool Boosted => _boostLeft > 0f;
 
         /// <summary>0..1 of the time needed behind an elite to trigger the burst.</summary>
-        public float DraftProgress => _draftTime / _t.draftSeconds;
+        public float DraftProgress => _draftTime / _draftNeeded;
 
         public BikeMotor Bike { get; }
         public Swarm Swarm { get; }
@@ -292,11 +293,17 @@ namespace NightCourier.Core
                 float rx = p.X - Swarm.X[i], ry = p.Y - Swarm.Y[i];
                 float behind = -(rx * hx + ry * hy);
                 float lateral = MathF.Abs(rx * hy - ry * hx);
-                drafting = behind > near && behind <= near + _t.draftRange && lateral <= _t.draftLateral;
+                bool freight = Swarm.Kind[i] == EnemyKind.Freight;
+                float range = freight ? _t.freightDraftRange : _t.draftRange;
+                drafting = behind > near && behind <= near + range && lateral <= _t.draftLateral;
+                if (drafting)
+                {
+                    _draftNeeded = freight ? _t.freightDraftSeconds : _t.draftSeconds;
+                }
             }
 
             _draftTime = drafting ? _draftTime + dt : 0f;
-            if (_draftTime >= _t.draftSeconds)
+            if (_draftTime >= _draftNeeded)
             {
                 _draftTime = 0f;
                 _boostLeft = _t.draftBoostSeconds;

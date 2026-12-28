@@ -16,7 +16,9 @@ Speed then feeds everything:
 - **Damage** × (1 + speed / top speed × 0.5), applied to every weapon hit.
 - **Dodge**: above 70% of top speed, half the hits miss. The gauge turns gold so you can see it.
 - **Drafting**: every minute an elite appears ahead and rides your way, a little slower. Stay within 1.2 u behind it
-  for 1.5 s and you get +30% speed for 2 s. Map 2's boss, the Freight Hauler, charges in straight lines.
+  for 1.5 s and you get +30% speed for 2 s. Map 2's boss, the Freight Hauler, charges in straight lines; its
+  slipstream during a charge gives the same burst, from further back (6 u) and sooner (0.6 s) because a charge
+  outruns the bike, so the safest place in that fight is right behind the thing trying to hit you.
 - **Better Brakes** is the one passive that keeps the speed bonus while you brake.
 
 A test caught a real bug here: the Freight Hauler was re-aimed at the bike mid-charge, which turned it round. A
