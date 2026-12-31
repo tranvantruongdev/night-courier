@@ -8,7 +8,7 @@ fixed-gear bike, has to ride until dawn.
 > maps (Market Street, Harbor Ring), each ending in a boss whose defeat wins the shift: six weapons and six
 > passives with four evolutions, level-up cards, elites to draft behind, Splitter and Zapper drones and scripted
 > events. Between shifts, coins buy upgrades and bikes in the Garage, and a Codex fills in as you find things.
-> English, Vietnamese and Japanese. The 79 game tests and 51 template tests pass with `dotnet test`, and a PlayMode smoke test plays
+> English, Vietnamese and Japanese. The 81 game tests and 54 template tests pass with `dotnet test`, and a PlayMode smoke test plays
 > the real game on autopilot (garage, ride, level-up, crash, results, a 300-drone stress ride and the boss);
 > the screenshots below come from it. CI builds a signed Android APK/AAB and a Windows zip; no public build yet.
 
@@ -75,7 +75,7 @@ Assets/_Project/                shared template: boot flow, saves, audio, haptic
   loop. Separation goes through a **spatial grid**: 2-unit cells hashed into a fixed table and
   counting-sorted, so a rebuild is O(n) with no allocation. A test checks 200 random queries against a
   brute-force scan with forced hash collisions.
-- **0 B of garbage per step**, checked by a dotnet test at 100, 300 and 500 drones. Desktop: about 0.15, 0.7
+- **0 B of garbage per step**, checked by a dotnet test at 100, 300 and 500 drones and over a whole shift on both maps. Desktop: about 0.15, 0.7
   and 1.5 ms per 1/120 s simulation step. Not measured on a phone yet; dev builds have Stress
   100/300/500 buttons for that.
 - **Drawing:** two pooled SpriteRenderers per alive drone (hull and shadow; above 150 drones only the big ones keep a shadow), positioned in a single loop; no `Update()` per drone.
@@ -91,7 +91,7 @@ dotnet test Tools/CoreTests/Template.Core.Tests.csproj       # template core
 In Unity (headless, Windows):
 
 ```bash
-powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1                                    # 121 EditMode tests
+powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1                                    # 123 EditMode tests
 powershell -ExecutionPolicy Bypass -File Tools/run-unity-tests.ps1 -TestPlatform PlayMode -Graphics   # smoke test + screenshots in Logs/screenshots
 ```
 

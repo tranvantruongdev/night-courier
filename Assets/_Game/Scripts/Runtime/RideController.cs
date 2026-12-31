@@ -204,7 +204,7 @@ namespace NightCourier
                     }
                 }
 
-                _accumulator += Time.deltaTime;
+                _accumulator += Mathf.Min(Time.deltaTime, 0.1f); // a long hitch must not play on without the player
                 while (_accumulator >= StepSeconds && !_ride.Over && _ride.PendingLevelUps == 0)
                 {
                     _accumulator -= StepSeconds;

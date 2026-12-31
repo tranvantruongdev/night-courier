@@ -15,7 +15,7 @@ namespace NightCourier.UI
     /// The ride's screen: level, HP, XP, time and kills at the top with the loadout, boss and radio strips under
     /// them, the speed gauge bottom-left (gold in the bonus zone), the floating joystick over everything else, and
     /// the level-up, pause and results panels (the other parts of this class). Everything called every frame only
-    /// touches a label when its value changed, so a ride makes no garbage here.
+    /// touches a label when its value changed. Of those, the clock builds a new string, once a second.
     /// </summary>
     public sealed partial class RideHud
     {

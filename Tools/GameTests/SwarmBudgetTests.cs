@@ -15,6 +15,43 @@ namespace NightCourier.Core.Tests
     {
         private const float Dt = 1f / 120f;
 
+        /// <summary>The shipped waves from the start to a minute past the boss: every enemy kind and event.</summary>
+        [TestCase(MapKind.MarketStreet)]
+        [TestCase(MapKind.HarborRing)]
+        public void AWholeShiftAllocatesNothing(MapKind map)
+        {
+            var t = RideTuning.Default();
+            t.map = map;
+            t.maxHp = 1e9f;
+            var ride = new Ride(t, 9);
+            var events = new List<RideEvent>(4096);
+            long allocated = 0;
+            float firstAt = -1f;
+
+            int steps = (int)((t.shiftSeconds + 60f) / Dt);
+            for (int i = 0; i < steps && !ride.Over; i++)
+            {
+                var stick = RideBot.Steer(ride);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                events.Clear();
+                ride.Step(Dt, stick, events);
+                while (ride.PendingLevelUps > 0)
+                {
+                    ride.Choose(0);
+                }
+
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                if (i >= 120 && bytes > 0) // the first second warms up, as below
+                {
+                    allocated += bytes;
+                    firstAt = firstAt < 0f ? ride.Time : firstAt;
+                }
+            }
+
+            Assert.That(ride.Time, Is.GreaterThan(t.shiftSeconds), "the ride reached the boss");
+            Assert.That(allocated, Is.EqualTo(0), $"first allocation at {firstAt:0.0} s");
+        }
+
         [TestCase(100)]
         [TestCase(300)]
         [TestCase(500)]

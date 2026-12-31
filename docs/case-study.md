@@ -38,7 +38,8 @@ and a query looks at a few cells instead of every drone.
   hash collisions. Collisions may add candidates; they must never lose one.
 - **Garbage**: a dotnet test steps rides of 100, 300 and 500 drones, taking every level-up card that comes,
   and asserts 0 bytes allocated per step (`GC.GetAllocatedBytesForCurrentThread`). Shots, spikes, orbs, parcels and
-  kill flashes all live in fixed-size buffers.
+  kill flashes all live in fixed-size buffers. Another test rides a whole shift on both maps, with the shipped waves,
+  events and bosses, and asserts the same.
 - **Drawing**: two pooled SpriteRenderers per alive drone (hull and shadow; above 150 drones only
   the big ones keep a shadow), placed in a single loop; no `Update()` per drone.
 - **A trap avoided**: queries pad their radius by the largest drone. Adding the 1.6-unit boss to that pad would have
@@ -78,8 +79,8 @@ seeds 1–5 against a bike that only rides straight. What that found:
 
 | | |
 |---|---|
-| Tests | 79 game + 51 template (dotnet) · 121 EditMode (Unity 6000.3.25f1) · PlayMode smoke test |
-| Garbage per simulation step | 0 B at 100 / 300 / 500 drones (dotnet test) |
+| Tests | 81 game + 54 template (dotnet) · 123 EditMode (Unity 6000.3.25f1) · PlayMode smoke test |
+| Garbage per simulation step | 0 B at 100 / 300 / 500 drones and over a whole shift on both maps (dotnet test) |
 | Frame time on a phone | Not measured yet |
 | Android APK | 34.7 MB, down from 46.3 MB: IL2CPP optimised for size, High managed stripping, R8, unused engine modules and packages removed, a font that shipped twice now ships once. Local ARM64 debug-key builds; the speed cost of optimising for size is not measured |
 | Content | 2 maps, 2 bosses, 6 weapons, 6 passives, 4 evolutions, 3 bikes, 3 languages |
