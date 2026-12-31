@@ -151,6 +151,8 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7 # first: it cleans the workspace; needed for THIRD_PARTY_NOTICES.txt
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -164,6 +166,8 @@ jobs:
           cp dist/android-apk/*.apk "release/${name}.apk"
           cp dist/android-aab/*.aab "release/${name}.aab"
           (cd dist/windows && zip -qr "../../release/${name}-windows.zip" . -x '*_DoNotShip/*')
+          zip -qj "release/${name}-windows.zip" THIRD_PARTY_NOTICES.txt
+          cp THIRD_PARTY_NOTICES.txt release/
           ls -la release
 
       - uses: actions/upload-artifact@v7
@@ -179,6 +183,7 @@ jobs:
           files: |
             release/*.apk
             release/*-windows.zip
+            release/THIRD_PARTY_NOTICES.txt
           generate_release_notes: true
 
       - name: Push to itch.io

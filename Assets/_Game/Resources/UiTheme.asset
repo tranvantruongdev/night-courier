@@ -72,4 +72,4 @@ MonoBehaviour:
   primaryInk: {r: 0.13333334, g: 0.09803922, b: 0.011764706, a: 1}
   secondaryInk: {r: 0.91764706, g: 0.9647059, b: 1, a: 1}
   reference: {x: 1080, y: 1920}
-  credits: 
+  credits: "M PLUS Rounded 1c (SIL OFL 1.1)\ngithub.com/tranvantruongdev/night-courier: THIRD_PARTY_NOTICES.txt"

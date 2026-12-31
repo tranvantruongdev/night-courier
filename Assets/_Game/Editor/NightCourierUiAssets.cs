@@ -190,6 +190,7 @@ namespace NightCourier.EditorTools
             theme.paperEdge = Hex(0xB9AE95);
             theme.ink = Hex(0x14182B);
             theme.muted = Hex(0x4A4E66);
+            theme.credits = "M PLUS Rounded 1c (SIL OFL 1.1)\ngithub.com/tranvantruongdev/night-courier: THIRD_PARTY_NOTICES.txt";
             theme.accent = Hex(0xFFD23E);
             theme.accentEdge = Hex(0xA8740A);
             theme.highlight = Hex(0x14182B);
