@@ -1,0 +1,7 @@
+<!-- The game's own code is kept whole: saves are read by reflection (Newtonsoft), which High stripping cannot see. -->
+<linker>
+  <assembly fullname="Template.Core" preserve="all"/>
+  <assembly fullname="Template.Runtime" preserve="all"/>
+  <assembly fullname="NightCourier.Core" preserve="all"/>
+  <assembly fullname="NightCourier.Runtime" preserve="all"/>
+</linker>

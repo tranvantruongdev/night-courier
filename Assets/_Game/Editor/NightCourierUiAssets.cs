@@ -106,10 +106,10 @@ namespace NightCourier.EditorTools
                 return existing;
             }
 
-            var source = AssetDatabase.LoadAssetAtPath<Font>($"{ResourcesFolder}/{FontName}.ttf");
+            var source = AssetDatabase.LoadAssetAtPath<Font>($"{FontsFolder}/{FontName}.ttf");
             if (source == null)
             {
-                Debug.LogError($"[NightCourier] Missing {ResourcesFolder}/{FontName}.ttf");
+                Debug.LogError($"[NightCourier] Missing {FontsFolder}/{FontName}.ttf");
                 return null;
             }
 
