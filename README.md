@@ -60,7 +60,7 @@ The `dotnet test` commands below need only the .NET 10 SDK, not Unity.
 
 ## How it's built
 
-**APK size:** 34.7 MB, down from 46.3 MB (IL2CPP optimised for size, High managed stripping, R8, unused engine modules and packages removed, a font that shipped twice now ships once). Measured on local ARM64 builds signed with the debug key.
+**APK size:** 34.6 MB, down from 46.3 MB (IL2CPP optimised for size, High managed stripping, R8, unused engine modules and packages removed, a font that shipped twice now ships once). Measured on local ARM64 builds signed with the debug key.
 
 ```
 Assets/_Game/Scripts/Core/      rules in pure C# (no UnityEngine): BikeMotor, Swarm, SpatialGrid, Arsenal, Ride, RideBot
