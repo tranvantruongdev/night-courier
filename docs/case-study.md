@@ -1,9 +1,11 @@
 # Night Courier: case study
 
-A Survivor.io-style night ride, built solo in Unity 6.3 from my own
+A Survivor.io-style night ride, built in Unity 6.3 from my own
 [mobile template](https://github.com/tranvantruongdev/unity-mobile-template). The twist: the bike never stops, and
 speed is both your damage and your dodge. This page covers the three parts I care
 most about, then the smaller things and the numbers.
+
+Solo project, code written with Claude Code.
 
 ## 1. Momentum as the core twist
 
@@ -18,11 +20,12 @@ Speed then feeds everything:
 - **Drafting**: every minute an elite appears ahead and rides your way, a little slower. Stay within 1.2 u behind it
   for 1.5 s and you get +30% speed for 2 s. Map 2's boss, the Freight Hauler, charges in straight lines; its
   slipstream during a charge gives the same burst, from further back (6 u) and sooner (0.6 s) because a charge
-  outruns the bike, so the safest place in that fight is right behind the thing trying to hit you.
+  outruns the bike, so the fight rewards riding close behind it.
 - **Better Brakes** is the one passive that keeps the speed bonus while you brake.
 
-A test caught a real bug here: the Freight Hauler was re-aimed at the bike mid-charge, which turned it round. A
-charge now holds its line to the end.
+A test once hid a bug here. It slowed the charge to cruising speed and stretched it to 10 s, so it passed, while in
+the game a charge lasted 1.2 s and the slipstream needed 1.5 s: it could never fill. The Hauler got the longer,
+quicker slipstream described above, and the test now rides one real charge.
 
 ## 2. 300 drones without a physics engine
 
@@ -78,5 +81,5 @@ seeds 1–5 against a bike that only rides straight. What that found:
 | Tests | 79 game + 51 template (dotnet) · 121 EditMode (Unity 6000.3.25f1) · PlayMode smoke test |
 | Garbage per simulation step | 0 B at 100 / 300 / 500 drones (dotnet test) |
 | Frame time on a phone | Not measured yet |
-| Android build | signed IL2CPP ARM64 APK; the CI artifact (zipped) is ~38 MB |
+| Android APK | 34.7 MB, down from 46.3 MB: IL2CPP optimised for size, High managed stripping, R8, unused engine modules and packages removed, a font that shipped twice now ships once. Local ARM64 debug-key builds; the speed cost of optimising for size is not measured |
 | Content | 2 maps, 2 bosses, 6 weapons, 6 passives, 4 evolutions, 3 bikes, 3 languages |

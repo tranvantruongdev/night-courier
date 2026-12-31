@@ -26,7 +26,7 @@ fixed-gear bike, has to ride until dawn.
 |---|---|
 | **Inspired by** | Survivor.io and Vampire Survivors (auto-attack, XP, pick 1 of 3 level-ups, weapon evolutions) |
 | **Twist** | Momentum: the bike never stops. Speed raises damage and gives dodges; tight turns and braking cost speed |
-| **My role** | Solo: design, code, tuning. Art is original SVG made with AI help (`ArtSource/`); sound is generated in code |
+| **My role** | Solo project, code written with Claude Code. Art is original SVG made with AI help (`ArtSource/`); sound is generated in code |
 | **Engine** | Unity 6.3 LTS (URP 2D), C#. Built from [unity-mobile-template](https://github.com/tranvantruongdev/unity-mobile-template) |
 
 ## How it plays
@@ -59,6 +59,8 @@ The `dotnet test` commands below need only the .NET 10 SDK, not Unity.
 [CI runs them on every push to main](https://github.com/tranvantruongdev/night-courier/actions/workflows/core-tests.yml).
 
 ## How it's built
+
+**APK size:** 34.7 MB, down from 46.3 MB (IL2CPP optimised for size, High managed stripping, R8, unused engine modules and packages removed, a font that shipped twice now ships once). Measured on local ARM64 builds signed with the debug key.
 
 ```
 Assets/_Game/Scripts/Core/      rules in pure C# (no UnityEngine): BikeMotor, Swarm, SpatialGrid, Arsenal, Ride, RideBot
@@ -98,7 +100,9 @@ Release setup (signing keystore, Unity login and itch.io secrets for CI) is the 
 
 ## Credits
 
-Built with AI assistance (Claude Code). I designed the systems, reviewed and tested all code.
-Libraries: UniTask (MIT), PrimeTween, Newtonsoft JSON (MIT). Template code: MIT (see `LICENSE`).
+Code written with Claude Code. The rules are covered by dotnet and Unity EditMode tests, and a PlayMode test plays the game.
+Libraries: UniTask (MIT), PrimeTween (its own licence), Newtonsoft JSON (MIT).
 Font: [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) for the UI (SIL Open Font License,
 see `Assets/_Game/Fonts/OFL-MPLUSRounded1c.txt`). Texts in English, Vietnamese and Japanese (`strings.csv`).
+
+MIT licence (code). See [LICENSE](LICENSE). Third-party work: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
