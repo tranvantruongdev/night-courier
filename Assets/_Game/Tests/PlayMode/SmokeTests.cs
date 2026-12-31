@@ -37,6 +37,7 @@ namespace NightCourier.PlayModeTests
                 _temp = null;
                 Writes++;
             }
+            public void KeepRejected(string json) { }
             public void Delete() { _primary = null; _temp = null; _backup = null; }
         }
 

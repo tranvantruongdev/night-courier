@@ -46,6 +46,28 @@ namespace Template.Infra.Save
             }
         }
 
+        /// <summary>save.json.rejected, then .rejected2, …: the game never deletes or overwrites these.</summary>
+        public void KeepRejected(string json)
+        {
+            for (int n = 1; ; n++)
+            {
+                var path = _path + ".rejected" + (n == 1 ? "" : n.ToString());
+                if (!File.Exists(path))
+                {
+                    // Written aside, then renamed: a full disk must not leave a cut-off copy under the final name.
+                    var temp = _path + ".rejected.tmp";
+                    File.WriteAllText(temp, json);
+                    File.Move(temp, path);
+                    return;
+                }
+
+                if (File.ReadAllText(path) == json)
+                {
+                    return;
+                }
+            }
+        }
+
         public void Delete()
         {
             foreach (var path in new[] { _path, _tempPath, _backupPath, _backupTempPath })

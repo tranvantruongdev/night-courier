@@ -128,6 +128,22 @@ namespace Template.Core.Tests
             Assert.IsFalse(File.Exists(path + ".tmp"));
         }
 
+        [Test]
+        public void Rejected_saves_are_kept_side_by_side_and_survive_delete()
+        {
+            var store = new FileSaveStore("rejected.json");
+            string path = store.FilePath;
+
+            store.KeepRejected("first");
+            store.KeepRejected("second");
+            store.KeepRejected("first");
+            store.Delete();
+
+            Assert.AreEqual("first", File.ReadAllText(path + ".rejected"));
+            Assert.AreEqual("second", File.ReadAllText(path + ".rejected2"));
+            Assert.IsFalse(File.Exists(path + ".rejected3"));
+        }
+
         private static SaveCodec Codec() => new SaveCodec(SaveSchema.CreateMigrator());
 
         private static string JsonWithScore(int score)

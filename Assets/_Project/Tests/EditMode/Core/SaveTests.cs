@@ -56,6 +56,19 @@ namespace Template.Core.Tests
                 Writes++;
             }
 
+            public readonly List<string> Rejected = new List<string>();
+            public bool FailKeep;
+
+            public void KeepRejected(string json)
+            {
+                if (FailKeep)
+                {
+                    throw new IOException("injected full disk");
+                }
+
+                if (!Rejected.Contains(json)) { Rejected.Add(json); }
+            }
+
             public void Delete()
             {
                 Main = null;
@@ -210,6 +223,39 @@ namespace Template.Core.Tests
 
             Assert.AreEqual("Fresh", service.LoadedFrom);
             Assert.AreEqual(0, service.Data.bestScore);
+
+            service.Save();
+            service.Save();
+            CollectionAssert.AreEquivalent(new[] { "garbage", "{\"saveVersion\": 99}" }, store.Rejected);
+        }
+
+        [Test]
+        public void Service_keeps_an_unreadable_backup_before_replacing_it()
+        {
+            var store = new MemoryStore { Main = JsonWithScore(1), Backup = "{\"saveVersion\": 99}" };
+            var service = new SaveService(store, Codec());
+            service.Load();
+            service.Save();
+
+            Assert.AreEqual("Primary", service.LoadedFrom);
+            CollectionAssert.AreEqual(new[] { "{\"saveVersion\": 99}" }, store.Rejected);
+        }
+
+        [Test]
+        public void Service_does_not_write_over_a_rejected_save_it_could_not_copy()
+        {
+            var store = new MemoryStore { Main = "garbage", FailKeep = true };
+            var service = new SaveService(store, Codec());
+            service.Load();
+            service.Save();
+
+            Assert.AreEqual("garbage", store.Main);
+            Assert.IsTrue(service.IsDirty);
+
+            store.FailKeep = false;
+            service.SaveIfDirty();
+            CollectionAssert.AreEqual(new[] { "garbage" }, store.Rejected);
+            Assert.IsFalse(service.IsDirty);
         }
 
         [Test]
